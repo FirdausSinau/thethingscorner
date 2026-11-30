@@ -17,8 +17,19 @@
             @csrf
 
             @include('storefront.checkout.partials.address-form', ['defaultAddress' => $defaultAddress])
+            @include('storefront.checkout.partials.shipping-methods', [
+                'shippingRates' => $shippingRates,
+                'weightGrams' => $weightGrams,
+                'selectedCourier' => $selectedCourier,
+                'selectedService' => $selectedService,
+                'subtotal' => $subtotal,
+            ])
             @include('storefront.checkout.partials.payment-methods', ['paymentMethods' => $paymentMethods])
-            @include('storefront.checkout.partials.summary', ['items' => $items, 'subtotal' => $subtotal])
+            @include('storefront.checkout.partials.summary', [
+                'items' => $items,
+                'subtotal' => $subtotal,
+                'shippingCost' => $shippingCost,
+            ])
 
             <button type="submit"
                     class="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-dark">

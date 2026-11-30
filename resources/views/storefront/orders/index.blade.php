@@ -17,9 +17,9 @@
         @else
             <ul class="mt-8 space-y-4">
                 @foreach ($orders as $order)
-                    <li>
+                    <li class="rounded-2xl border border-border bg-surface hover:border-primary/30">
                         <a href="{{ route('orders.show', ['order' => $order->order_code]) }}"
-                           class="block rounded-2xl border border-border bg-surface p-5 hover:border-primary/30">
+                           class="block p-5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <p class="font-semibold text-primary-dark">{{ $order->order_code }}</p>
                                 <x-order-status-badge :status="$order->status" />
@@ -37,6 +37,15 @@
                                 Rp {{ number_format($order->total, 0, ',', '.') }}
                             </p>
                         </a>
+
+                        @if ($order->status === \App\Enums\OrderStatus::MenungguPembayaran)
+                            <div class="border-t border-border px-5 py-3">
+                                <a href="{{ route('payments.show', ['order' => $order->order_code]) }}"
+                                   class="text-sm font-semibold text-primary hover:text-primary-dark">
+                                    Bayar sekarang &rarr;
+                                </a>
+                            </div>
+                        @endif
                     </li>
                 @endforeach
             </ul>

@@ -60,8 +60,8 @@ feat: add review reply and moderation
 | 2 | Katalog dan varian | Selesai: katalog publik, detail, admin produk/warna/varian/foto, storage lokal; schema warna/varian dari tim produk; 37 test lulus (commit `51ee81e`) |
 | 3 | Keranjang persisten | Selesai: `cart_items`, `CartItem`, `CartService`, UI cart, add-to-cart; test service dan UI |
 | 4 | Checkout dan reservasi | Selesai: `addresses`, `orders`, `order_items`, `stock_reservations`, `CheckoutService`, expiry command, UI checkout, order show, admin order index/detail/aksi status, buyer order history, audit log `order_status_logs`, 115 test lulus |
-| 5 | Pembayaran | Backend selesai: schema, enum, model, fake gateway, `PaymentService`, proof service, webhook fake, verifikasi manual service, scheduler, refund service; halaman pembayaran Anand dan webhook provider asli menyusul |
-| 6 | Pengiriman | Backend selesai: schema, enum, model, fake provider, `ShippingService`, tarif flat, shipment service, tracking service, webhook fake, dan cetak resi PDF admin-only; checkout UI Anand, shipment admin Hafiez, dan webhook Biteship menyusul |
+| 5 | Pembayaran | Backend selesai: schema, enum, model, fake gateway, `PaymentService`, proof service, webhook fake, verifikasi manual service, scheduler, refund service; halaman pembayaran pembeli selesai (instruksi metode, upload bukti, simulasi fake); webhook provider asli menyusul |
+| 6 | Pengiriman | Backend selesai: schema, enum, model, fake provider, `ShippingService`, tarif flat, shipment service, tracking service, webhook fake, dan cetak resi PDF admin-only; pilihan kurir/ongkir di checkout selesai; shipment admin Hafiez dan webhook Biteship menyusul |
 | 7 | Pesanan dan tracking | Backend selesai: policy, guard transisi, auto-selesai 7 hari, refund service, notifikasi database; timeline pembeli Anand, UI admin Hafiez, dan tampilan notifikasi menyusul |
 | 8 | Custom PO | Belum |
 | 9 | Review dan retur | Belum |
@@ -98,6 +98,7 @@ feat: add review reply and moderation
 | 2026-11-16 | 5-7 | Webhook fake payment/shipping, `PaymentService::attachProof`, notifikasi database, fake provider default off, 206 test backend lulus. | `90346ff` |
 | 2026-11-16 | 6 | Cetak resi PDF admin-only, ringkasan pesanan pembeli, checkout redirect ke `/pesanan`, adopsi alur status Hafiez, 213 test lulus. | `ca0e398` |
 | 2026-11-23 | 6 | Tombol Cetak resi dengan icon print pindah ke header Ringkasan Pesanan, akses Admin dan Admin Master, 214 test lulus. | `99a233a` |
+| 2026-11-30 | 5-6 | Halaman pembayaran pembeli: instruksi QRIS/VA/e-wallet/transfer manual, upload bukti privat, tombol simulasi fake, countdown. Checkout: pilihan kurir/ongkir dengan perhitungan ulang di server dan fallback tarif flat. 15 test UI baru, total 229 test lulus. | _(belum di-commit)_ |
 
 ---
 
