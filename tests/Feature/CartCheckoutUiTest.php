@@ -119,6 +119,8 @@ class CartCheckoutUiTest extends TestCase
             'postal_code' => '40132',
             'detail' => 'Jl. Contoh No. 1',
             'payment_method' => 'manual_transfer',
+            'shipping_courier' => 'JNE',
+            'shipping_service' => 'REG',
         ]);
 
         $order = Order::query()->firstOrFail();
@@ -149,6 +151,8 @@ class CartCheckoutUiTest extends TestCase
                 'postal_code' => '40132',
                 'detail' => 'Jl. Contoh No. 1',
                 'payment_method' => 'manual_transfer',
+                'shipping_courier' => 'JNE',
+                'shipping_service' => 'REG',
             ]);
 
         $response->assertRedirect(route('checkout.index'));

@@ -13,8 +13,18 @@
         @endforeach
     </ul>
 
-    <p class="mt-4 flex justify-between border-t border-border pt-3 text-sm font-semibold">
-        <span>Total (belum termasuk ongkir)</span>
-        <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
-    </p>
+    <div class="mt-4 space-y-1 border-t border-border pt-3 text-sm">
+        <p class="flex justify-between">
+            <span class="text-muted">Subtotal</span>
+            <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+        </p>
+        <p class="flex justify-between">
+            <span class="text-muted">Ongkir</span>
+            <span id="summary-shipping">Rp {{ number_format($shippingCost ?? 0, 0, ',', '.') }}</span>
+        </p>
+        <p class="flex justify-between font-semibold">
+            <span>Total</span>
+            <span id="summary-total">Rp {{ number_format($subtotal + ($shippingCost ?? 0), 0, ',', '.') }}</span>
+        </p>
+    </div>
 </div>

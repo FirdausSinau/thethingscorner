@@ -118,6 +118,8 @@ Urutan:
 
 ### Batch 3 - Pembayaran dan pengiriman
 
+**Status 30 November 2026:** backend selesai; halaman pembayaran pembeli dan pilihan kurir/ongkir di checkout selesai. Verifikasi transfer manual dan input resi admin dikerjakan Hafiez.
+
 Fokus: Slice 5 dan Slice 6.
 
 Urutan:
