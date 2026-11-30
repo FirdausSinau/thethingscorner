@@ -27,3 +27,6 @@ Thumbs.db
 # Client-facing binary documents stay out of the app repository
 *.docx
 *.pdf
+
+.agents/
+skills-lock.json
