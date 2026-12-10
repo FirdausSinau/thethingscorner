@@ -136,9 +136,10 @@ class CartCheckoutUiTest extends TestCase
 
         $order = Order::query()->firstOrFail();
 
-        $response->assertRedirect(route('orders.index'));
+        $response->assertRedirect(route('orders.payment', $order));
         $this->assertSame((int) $rates[0]['cost'], $order->shipping_cost);
         $this->assertSame($rates[0]['courier'], $order->shipping_courier);
+        $this->assertDatabaseHas('payments', ['order_id' => $order->id, 'status' => 'PENDING']);
 
         $this->actingAs($this->buyer)
             ->get(route('orders.index'))
@@ -275,7 +276,7 @@ class CartCheckoutUiTest extends TestCase
         $order = Order::query()->firstOrFail();
 
         $response->assertRedirect();
-        $this->assertStringContainsString('/lacak-pesanan/'.$order->order_code, $response->headers->get('Location'));
+        $this->assertStringContainsString('/pesanan/'.$order->order_code.'/pembayaran', $response->headers->get('Location'));
         $this->assertNull($order->user_id);
         $this->assertSame('tamu@example.test', $order->guest_email);
         $this->assertSame((int) $rates[0]['cost'], $order->shipping_cost);

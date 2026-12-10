@@ -26,6 +26,21 @@
             @endcan
         </div>
 
+        @if ($order->status === \App\Enums\OrderStatus::MenungguPembayaran)
+            @php
+                $paymentUrl = $order->isGuest()
+                    ? (request('token')
+                        ? route('orders.payment', ['order' => $order, 'token' => request('token')])
+                        : \Illuminate\Support\Facades\URL::temporarySignedRoute('orders.payment', now()->addDays(30), ['order' => $order]))
+                    : route('orders.payment', $order);
+            @endphp
+
+            <a href="{{ $paymentUrl }}"
+               class="mt-6 inline-flex rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark">
+                Lanjutkan pembayaran
+            </a>
+        @endif
+
         @include('storefront.orders.partials.summary', ['order' => $order])
         @include('storefront.orders.partials.items', ['order' => $order])
         @include('storefront.orders.partials.shipping', ['order' => $order])

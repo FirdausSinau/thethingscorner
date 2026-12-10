@@ -7,6 +7,7 @@ use App\Models\Address;
 use App\Models\Order;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Services\PaymentService;
 use App\Services\ShippingService;
 use App\Support\GuestCart;
 use Illuminate\Http\Request;
@@ -38,7 +39,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, CheckoutService $checkout, CartService $cart, ShippingService $shipping)
+    public function store(Request $request, CheckoutService $checkout, CartService $cart, ShippingService $shipping, PaymentService $payments)
     {
         $this->ensureNotAdmin($request);
 
@@ -125,11 +126,12 @@ class CheckoutController extends Controller
                 );
             });
 
+            $payments->createForOrder($order, $paymentMethod);
             $this->clearCheckoutSession($request);
 
             return redirect()
-                ->route('orders.index')
-                ->with('status', "Pesanan {$order->order_code} berhasil dibuat.");
+                ->route('orders.payment', ['order' => $order])
+                ->with('status', "Pesanan {$order->order_code} berhasil dibuat. Lanjutkan pembayaran.");
         }
 
         $result = $checkout->placeGuestOrder(
@@ -150,9 +152,10 @@ class CheckoutController extends Controller
             shippingService: $selected['service'],
         );
 
+        $payments->createForOrder($result['order'], $paymentMethod);
         $this->clearCheckoutSession($request);
 
-        return redirect()->route('guest.orders.show', [
+        return redirect()->route('orders.payment', [
             'order' => $result['order'],
             'token' => $result['token'],
         ]);

@@ -6,6 +6,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuestOrderController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,15 @@ Route::middleware(['auth', 'role:buyer'])->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::get('/pesanan/{order:order_code}', [OrderController::class, 'show'])->name('orders.show');
 });
+
+Route::get('/pesanan/{order:order_code}/pembayaran', [PaymentController::class, 'show'])
+    ->name('orders.payment');
+Route::post('/pesanan/{order:order_code}/pembayaran', [PaymentController::class, 'create'])
+    ->name('orders.payment.create');
+Route::post('/pesanan/{order:order_code}/pembayaran/bukti', [PaymentController::class, 'proof'])
+    ->name('orders.payment.proof');
+Route::post('/pesanan/{order:order_code}/pembayaran/simulasi', [PaymentController::class, 'simulate'])
+    ->name('orders.payment.simulate');
 
 Route::get('/lacak-pesanan', [GuestOrderController::class, 'lookupForm'])
     ->name('guest.orders.lookup');
