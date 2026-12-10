@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\Payment\FakePaymentGateway;
+use App\Services\Payment\MidtransPaymentGateway;
 use App\Services\Payment\PaymentGateway;
 use App\Services\Shipping\FakeShippingProvider;
 use App\Services\Shipping\ShippingProvider;
@@ -21,7 +22,8 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'fake' => new FakePaymentGateway,
-                default => throw new InvalidArgumentException("Payment driver [{$driver}] belum didukung. Sprint 3 memakai fake."),
+                'midtrans' => new MidtransPaymentGateway,
+                default => throw new InvalidArgumentException("Payment driver [{$driver}] belum didukung."),
             };
         });
 

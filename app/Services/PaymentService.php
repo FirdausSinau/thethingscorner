@@ -535,7 +535,17 @@ class PaymentService
 
     private function createGatewayPayment(Order $order, PaymentMethod $method): Payment
     {
-        $instruction = $this->gateway->create($order, $method);
+        $base = $this->gateway->name() === 'fake'
+            ? 'FAKE-'.$order->order_code
+            : strtoupper($this->gateway->name()).'-'.$order->order_code;
+
+        $externalId = $this->uniqueExternalId($base);
+
+        $instruction = $this->gateway->create($order, $method, $externalId);
+
+        if ($instruction->externalId !== $externalId) {
+            $this->fail('External ID dari gateway tidak sama dengan referensi pesanan.');
+        }
 
         if ($instruction->amount !== (int) $order->total) {
             $this->fail('Nominal dari gateway tidak sama dengan total pesanan.');
@@ -545,8 +555,9 @@ class PaymentService
             'order_id' => $order->id,
             'provider' => $instruction->provider,
             'method' => $method,
-            'external_id' => $this->uniqueExternalId($instruction->externalId),
+            'external_id' => $instruction->externalId,
             'amount' => $instruction->amount,
+            'payment_url' => $instruction->metadata['redirect_url'] ?? null,
             'expires_at' => $instruction->expiresAt,
         ]);
     }

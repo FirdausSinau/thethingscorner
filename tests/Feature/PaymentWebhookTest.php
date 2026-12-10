@@ -102,9 +102,10 @@ class PaymentWebhookTest extends TestCase
 
         $this->assertSame($stockBefore - 1, $this->variant->fresh()->stock);
         $this->assertDatabaseHas('integration_logs', [
-            'event' => 'callback.ignored',
+            'event' => 'webhook.duplicate',
             'status' => 'ignored',
         ]);
+        $this->assertDatabaseCount('webhook_events', 1);
     }
 
     public function test_webhook_with_wrong_amount_is_rejected(): void
@@ -129,7 +130,7 @@ class PaymentWebhookTest extends TestCase
             'status' => 'SETTLED',
             'amount' => 1000,
         ])
-            ->assertStatus(422)
+            ->assertStatus(401)
             ->assertJson(['status' => 'error']);
 
         $this->assertDatabaseHas('integration_logs', [

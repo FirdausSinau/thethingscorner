@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::post('/webhooks/payment/{provider}', [PaymentWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
     ->name('webhooks.payment');
 Route::post('/webhooks/shipping/{provider}', [ShippingWebhookController::class, 'handle'])
     ->name('webhooks.shipping');

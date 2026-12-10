@@ -5,6 +5,7 @@ namespace App\Services\Payment;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
@@ -20,9 +21,9 @@ class FakePaymentGateway implements PaymentGateway
         return 'fake';
     }
 
-    public function create(Order $order, PaymentMethod $method): PaymentInstruction
+    public function create(Order $order, PaymentMethod $method, ?string $externalId = null): PaymentInstruction
     {
-        $externalId = 'FAKE-'.$order->order_code;
+        $externalId = $externalId ?? 'FAKE-'.$order->order_code;
 
         return new PaymentInstruction(
             provider: $this->name(),
@@ -66,7 +67,13 @@ class FakePaymentGateway implements PaymentGateway
             status: $status,
             amount: $amount,
             raw: $payload,
+            eventId: $externalId.':'.$statusValue,
         );
+    }
+
+    public function verifyCallback(Request $request): PaymentEvent
+    {
+        return $this->parseCallback($request->all());
     }
 
     private function instructions(PaymentMethod $method, string $externalId): string

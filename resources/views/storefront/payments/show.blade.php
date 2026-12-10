@@ -119,6 +119,13 @@
                         <p class="mt-1 text-muted">Selesaikan pembayaran sesuai metode {{ $order->payment_method->label() }}.</p>
                     </div>
 
+                    @if ($payment->payment_url && $isPending)
+                        <a href="{{ $payment->payment_url }}" target="_blank" rel="noopener noreferrer"
+                           class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark">
+                            Buka halaman pembayaran
+                        </a>
+                    @endif
+
                     @if (config('payment.fake.enabled') && $payment->provider === 'fake')
                         <form method="POST" action="{{ route('orders.payment.simulate', ['order' => $order, 'token' => $token]) }}" class="mt-5">
                             @csrf

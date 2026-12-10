@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'amount',
     'status',
     'proof_path',
+    'payment_url',
     'rejection_reason',
     'rejected_by',
     'rejected_at',

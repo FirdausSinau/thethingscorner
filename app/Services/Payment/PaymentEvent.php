@@ -15,5 +15,6 @@ final readonly class PaymentEvent
         public PaymentStatus $status,
         public int $amount,
         public array $raw = [],
+        public string $eventId = '',
     ) {}
 }
