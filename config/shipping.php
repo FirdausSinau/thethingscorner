@@ -20,6 +20,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Biteship
+    |--------------------------------------------------------------------------
+    |
+    | Data gudang masih placeholder. Ganti lewat .env setelah client
+    | memberikan alamat resmi dan origin area ID.
+    |
+    */
+
+    'biteship' => [
+        'shipper_name' => env('SHIPPING_SHIPPER_NAME', 'Thethingscorner'),
+        'shipper_phone' => env('SHIPPING_SHIPPER_PHONE', ''),
+        'shipper_email' => env('SHIPPING_SHIPPER_EMAIL', ''),
+        'shipper_organization' => env('SHIPPING_SHIPPER_ORGANIZATION', 'Thethingscorner'),
+        'origin_contact_name' => env('SHIPPING_ORIGIN_CONTACT_NAME', 'Thethingscorner'),
+        'origin_phone' => env('SHIPPING_ORIGIN_PHONE', ''),
+        'origin_address' => env('SHIPPING_ORIGIN_ADDRESS', ''),
+        'default_item_value' => (int) env('SHIPPING_DEFAULT_ITEM_VALUE', 100000),
+        'default_length_cm' => (int) env('SHIPPING_DEFAULT_LENGTH_CM', 30),
+        'default_width_cm' => (int) env('SHIPPING_DEFAULT_WIDTH_CM', 20),
+        'default_height_cm' => (int) env('SHIPPING_DEFAULT_HEIGHT_CM', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tarif flat fallback
     |--------------------------------------------------------------------------
     |

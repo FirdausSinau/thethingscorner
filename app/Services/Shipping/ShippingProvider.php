@@ -2,6 +2,8 @@
 
 namespace App\Services\Shipping;
 
+use Illuminate\Http\Request;
+
 interface ShippingProvider
 {
     public function name(): string;
@@ -12,6 +14,8 @@ interface ShippingProvider
     public function rates(ShippingRateRequest $request): array;
 
     public function createShipment(ShipmentRequest $request): ShipmentResult;
+
+    public function verifyWebhook(Request $request): void;
 
     /**
      * @param  array<string, mixed>  $payload

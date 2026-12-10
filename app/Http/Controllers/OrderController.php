@@ -22,7 +22,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(['items', 'reservations', 'latestPayment', 'latestShipment', 'statusLogs.actor']);
+        $order->load(['items', 'reservations', 'latestPayment', 'latestShipment', 'refunds', 'statusLogs.actor']);
 
         return view('storefront.orders.show', ['order' => $order]);
     }

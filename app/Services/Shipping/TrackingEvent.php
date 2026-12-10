@@ -16,5 +16,6 @@ final readonly class TrackingEvent
         public string $description,
         public DateTimeInterface $occurredAt,
         public array $raw = [],
+        public string $eventId = '',
     ) {}
 }

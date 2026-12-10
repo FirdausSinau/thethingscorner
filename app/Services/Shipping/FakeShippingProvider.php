@@ -4,6 +4,7 @@ namespace App\Services\Shipping;
 
 use App\Enums\ShipmentStatus;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
@@ -90,6 +91,11 @@ class FakeShippingProvider implements ShippingProvider
         );
     }
 
+    public function verifyWebhook(Request $request): void
+    {
+        // Fake provider tidak memakai signature; hanya aktif di lokal/test.
+    }
+
     public function parseTrackingCallback(array $payload): TrackingEvent
     {
         $trackingNumber = trim((string) ($payload['tracking_number'] ?? ''));
@@ -115,6 +121,7 @@ class FakeShippingProvider implements ShippingProvider
             description: (string) ($payload['description'] ?? $status->label()),
             occurredAt: $occurredAt,
             raw: $payload,
+            eventId: $trackingNumber.':'.$status->value,
         );
     }
 }

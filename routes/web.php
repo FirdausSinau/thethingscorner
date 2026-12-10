@@ -11,6 +11,7 @@ Route::post('/webhooks/payment/{provider}', [PaymentWebhookController::class, 'h
     ->middleware('throttle:60,1')
     ->name('webhooks.payment');
 Route::post('/webhooks/shipping/{provider}', [ShippingWebhookController::class, 'handle'])
+    ->middleware('throttle:60,1')
     ->name('webhooks.shipping');
 
 require __DIR__.'/auth.php';

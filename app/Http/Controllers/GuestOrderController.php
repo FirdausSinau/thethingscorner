@@ -61,7 +61,7 @@ class GuestOrderController extends Controller
             abort_unless($request->hasValidSignature() || $tokenValid, 404);
         }
 
-        $order->load(['items', 'reservations', 'latestPayment', 'latestShipment', 'statusLogs.actor']);
+        $order->load(['items', 'reservations', 'latestPayment', 'latestShipment', 'refunds', 'statusLogs.actor']);
 
         return view('storefront.orders.show', ['order' => $order]);
     }

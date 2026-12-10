@@ -63,6 +63,10 @@ return [
         'biteship' => [
             'api_key' => env('BITESHIP_API_KEY'),
             'origin_area_id' => env('BITESHIP_ORIGIN_AREA_ID'),
+            'base_url' => env('BITESHIP_BASE_URL', 'https://api.biteship.com'),
+            'couriers' => env('BITESHIP_COURIERS', 'jne,sicepat,anteraja'),
+            'webhook_signature_key' => env('BITESHIP_WEBHOOK_SIGNATURE_KEY', 'X-Biteship-Signature'),
+            'webhook_signature_secret' => env('BITESHIP_WEBHOOK_SIGNATURE_SECRET'),
         ],
     ],
 

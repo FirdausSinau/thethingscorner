@@ -51,6 +51,28 @@ class Refund extends Model
         return $this->belongsTo(Order::class);
     }
 
+    public function typeLabel(): string
+    {
+        return match ($this->type) {
+            self::TYPE_BEFORE_SHIPMENT => 'Refund sebelum kirim',
+            self::TYPE_AFTER_DELIVERY => 'Refund setelah diterima',
+            self::TYPE_RETURNED => 'Refund barang retur',
+            self::TYPE_LOST => 'Refund paket hilang',
+            default => $this->type,
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        return match ($this->status) {
+            self::STATUS_REQUESTED => 'Diajukan',
+            self::STATUS_APPROVED => 'Disetujui',
+            self::STATUS_REJECTED => 'Ditolak',
+            self::STATUS_PROCESSED => 'Diproses',
+            default => $this->status,
+        };
+    }
+
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);

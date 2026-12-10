@@ -91,9 +91,10 @@ class ShippingWebhookTest extends TestCase
 
         $this->assertSame(1, $order->statusLogs()->where('to_status', OrderStatus::Dikirim->value)->count());
         $this->assertDatabaseHas('integration_logs', [
-            'event' => 'shipping.tracking_ignored',
+            'event' => 'webhook.duplicate',
             'status' => 'ignored',
         ]);
+        $this->assertDatabaseCount('webhook_events', 1);
     }
 
     public function test_shipping_webhook_with_unknown_tracking_is_rejected(): void

@@ -9,6 +9,7 @@ use App\Enums\ShipmentStatus;
 use App\Models\IntegrationLog;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\Payment\PaymentEvent;
 use App\Services\Payment\PaymentGateway;
@@ -23,6 +24,7 @@ class PaymentService
     public function __construct(
         private PaymentGateway $gateway,
         private OrderStatusService $statusService,
+        private RefundService $refunds,
     ) {}
 
     /**
@@ -317,70 +319,38 @@ class PaymentService
      */
     public function refundManual(Payment $payment, User $admin, string $note): void
     {
-        if (! $admin->isAdminMaster() || ! $admin->is_active) {
-            throw new AuthorizationException('Refund hanya bisa dilakukan Admin Master.');
-        }
+        $order = Order::query()->whereKey($payment->order_id)->firstOrFail();
+        $shipmentStatus = $order->latestShipment?->status;
 
-        $note = trim($note);
+        $type = match ($shipmentStatus) {
+            ShipmentStatus::Lost => Refund::TYPE_LOST,
+            ShipmentStatus::Returned => Refund::TYPE_RETURNED,
+            default => Refund::TYPE_BEFORE_SHIPMENT,
+        };
 
-        if ($note === '') {
-            $this->fail('Alasan refund wajib diisi.');
-        }
+        $refund = $this->refunds->process(
+            order: $order,
+            admin: $admin,
+            type: $type,
+            amount: (int) $payment->amount,
+            reason: $note,
+            requireEvidence: false,
+            requireTerms: false,
+        );
 
-        DB::transaction(function () use ($payment, $admin, $note): void {
-            $order = Order::query()
-                ->whereKey($payment->order_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $locked = Payment::query()
-                ->whereKey($payment->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (! $locked->status->canTransitionTo(PaymentStatus::Refunded)) {
-                $this->fail("Pembayaran {$locked->external_id} berstatus {$locked->status->label()} dan tidak bisa direfund.");
-            }
-
-            if ($order->status === OrderStatus::Dikirim
-                && ! in_array($order->latestShipment?->status, [ShipmentStatus::Returned, ShipmentStatus::Lost], true)) {
-                $this->fail('Refund setelah dikirim hanya bisa setelah paket dikembalikan atau dinyatakan hilang.');
-            }
-
-            if (in_array($order->status, [OrderStatus::Selesai, OrderStatus::Kedaluwarsa], true)) {
-                $this->fail("Refund untuk pesanan berstatus {$order->status->label()} belum diaktifkan.");
-            }
-
-            $locked->update([
-                'status' => PaymentStatus::Refunded,
-                'verified_by' => $admin->id,
-                'refunded_at' => now(),
-                'refunded_by' => $admin->id,
-            ]);
-
-            if ($order->status !== OrderStatus::Dibatalkan) {
-                $this->statusService->change(
-                    $order,
-                    OrderStatus::Dibatalkan,
-                    $admin,
-                    'Refund: '.$note,
-                    force: true,
-                );
-            }
-
-            $this->logIntegration(
-                provider: $locked->provider,
-                event: 'payment.refunded',
-                externalId: $locked->external_id,
-                status: IntegrationLog::STATUS_PROCESSED,
-                payload: [
-                    'order_code' => $order->order_code,
-                    'amount' => $locked->amount,
-                    'actor_id' => $admin->id,
-                ],
-                message: $note,
-            );
-        }, 3);
+        $this->logIntegration(
+            provider: $payment->provider,
+            event: 'payment.refunded',
+            externalId: $payment->external_id,
+            status: IntegrationLog::STATUS_PROCESSED,
+            payload: [
+                'order_code' => $order->order_code,
+                'amount' => $refund->amount,
+                'refund_id' => $refund->id,
+                'actor_id' => $admin->id,
+            ],
+            message: $note,
+        );
     }
 
     /**

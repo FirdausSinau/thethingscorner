@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Payment\FakePaymentGateway;
 use App\Services\Payment\MidtransPaymentGateway;
 use App\Services\Payment\PaymentGateway;
+use App\Services\Shipping\BiteshipShippingProvider;
 use App\Services\Shipping\FakeShippingProvider;
 use App\Services\Shipping\ShippingProvider;
 use Illuminate\Support\Facades\Gate;
@@ -32,7 +33,8 @@ class AppServiceProvider extends ServiceProvider
 
             return match ($driver) {
                 'fake' => new FakeShippingProvider,
-                default => throw new InvalidArgumentException("Shipping driver [{$driver}] belum didukung. Sprint 3 memakai fake."),
+                'biteship' => new BiteshipShippingProvider,
+                default => throw new InvalidArgumentException("Shipping driver [{$driver}] belum didukung."),
             };
         });
     }

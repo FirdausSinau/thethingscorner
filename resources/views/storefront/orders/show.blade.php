@@ -44,5 +44,6 @@
         @include('storefront.orders.partials.summary', ['order' => $order])
         @include('storefront.orders.partials.items', ['order' => $order])
         @include('storefront.orders.partials.shipping', ['order' => $order])
+        @include('storefront.orders.partials.refund', ['order' => $order])
     </section>
 @endsection

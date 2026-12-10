@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ProductColorImageController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductVariantController;
+use App\Http\Controllers\Admin\ShipmentController;
 use App\Http\Controllers\Admin\ShipmentLabelController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,8 @@ Route::middleware(['auth', 'role:admin,admin_master'])
         Route::patch('orders/bulk-status', [AdminOrderController::class, 'bulkStatus'])->name('orders.bulk-status');
         Route::get('orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
         Route::patch('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('orders/{order}/refund', [AdminOrderController::class, 'refund'])->name('orders.refund');
+        Route::get('orders/{order}/refund/{refund}/evidence', [AdminOrderController::class, 'refundEvidence'])->name('orders.refund.evidence');
 
         Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::get('payments/{payment}', [AdminPaymentController::class, 'show'])->name('payments.show');
@@ -46,6 +49,10 @@ Route::middleware(['auth', 'role:admin,admin_master'])
         Route::post('payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
 
         Route::get('shipments/{shipment}/label', [ShipmentLabelController::class, 'show'])->name('shipments.label');
+        Route::post('orders/{order}/shipment', [ShipmentController::class, 'store'])->name('orders.shipment.store');
+        Route::patch('shipments/{shipment}/tracking', [ShipmentController::class, 'tracking'])->name('shipments.tracking');
+        Route::post('shipments/{shipment}/lost', [ShipmentController::class, 'lost'])->name('shipments.lost');
+        Route::post('shipments/{shipment}/returned', [ShipmentController::class, 'returned'])->name('shipments.returned');
 
         Route::middleware('role:admin_master')->group(function (): void {
             Route::get('/admins', [UserController::class, 'index'])->name('admins.index');
