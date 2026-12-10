@@ -7,6 +7,7 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuestOrderController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PrivacyRequestController;
@@ -40,6 +41,9 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.s
 
 Route::middleware(['auth', 'role:buyer'])->group(function (): void {
     Route::get('/pesanan', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'read'])->name('notifications.read');
 });
 
 Route::middleware('auth')->group(function (): void {

@@ -33,6 +33,16 @@
                            class="rounded-full px-3 py-2 font-medium text-primary-dark transition hover:bg-primary/5">
                             Pesanan
                         </a>
+                        <a href="{{ route('notifications.index') }}"
+                           class="relative rounded-full px-3 py-2 font-medium text-primary-dark transition hover:bg-primary/5">
+                            Notifikasi
+                            @php $unread = auth()->user()->unreadNotifications()->count(); @endphp
+                            @if ($unread > 0)
+                                <span class="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                                    {{ $unread > 9 ? '9+' : $unread }}
+                                </span>
+                            @endif
+                        </a>
                     @endif
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
