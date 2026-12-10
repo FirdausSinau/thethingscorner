@@ -251,6 +251,36 @@ class MidtransWebhookTest extends TestCase
         $this->assertSame($reservedBefore - 1, $this->variant->fresh()->stock_reserved);
     }
 
+    public function test_refund_notification_marks_payment_refunded_without_changing_order(): void
+    {
+        $order = $this->makeOrder();
+        $payment = $this->makeMidtransPayment($order);
+
+        $this->postJson(
+            route('webhooks.payment', ['provider' => 'midtrans']),
+            $this->payload($payment),
+        )->assertOk();
+
+        $this->assertSame(PaymentStatus::Paid, $payment->fresh()->status);
+
+        $this->postJson(
+            route('webhooks.payment', ['provider' => 'midtrans']),
+            $this->payload($payment, [
+                'transaction_status' => 'refund',
+                'status_code' => '200',
+            ]),
+        )
+            ->assertOk()
+            ->assertJson(['payment_status' => 'REFUNDED']);
+
+        $this->assertSame(PaymentStatus::Refunded, $payment->fresh()->status);
+        $this->assertSame(OrderStatus::Dibayar, $order->fresh()->status);
+        $this->assertDatabaseHas('integration_logs', [
+            'event' => 'payment.refunded_provider',
+            'status' => 'processed',
+        ]);
+    }
+
     public function test_challenge_capture_does_not_mark_payment_paid(): void
     {
         $order = $this->makeOrder();

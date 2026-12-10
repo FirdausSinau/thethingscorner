@@ -477,6 +477,8 @@ class PaymentService
             $this->expire($payment);
         } elseif ($event->status === PaymentStatus::Failed) {
             $this->markFailed($payment, 'Provider mengirim status gagal.');
+        } elseif ($event->status === PaymentStatus::Refunded) {
+            $this->markRefundedByProvider($payment);
         } else {
             $this->logIntegration(
                 provider: $payment->provider,
@@ -489,6 +491,41 @@ class PaymentService
         }
 
         return $payment->refresh();
+    }
+
+    /**
+     * Provider mengonfirmasi refund yang sudah dilakukan di dashboard.
+     * Order tidak diubah; refund manual tetap dicatat lewat RefundService.
+     */
+    public function markRefundedByProvider(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment): void {
+            $locked = Payment::query()
+                ->whereKey($payment->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === PaymentStatus::Refunded) {
+                return;
+            }
+
+            if (! $locked->status->canTransitionTo(PaymentStatus::Refunded)) {
+                $this->fail("Pembayaran {$locked->external_id} berstatus {$locked->status->label()} dan tidak bisa ditandai refund.");
+            }
+
+            $locked->update([
+                'status' => PaymentStatus::Refunded,
+                'refunded_at' => now(),
+            ]);
+
+            $this->logIntegration(
+                provider: $locked->provider,
+                event: 'payment.refunded_provider',
+                externalId: $locked->external_id,
+                status: IntegrationLog::STATUS_PROCESSED,
+                payload: ['order_id' => $locked->order_id],
+            );
+        }, 3);
     }
 
     private function createManualPayment(Order $order, PaymentMethod $method): Payment
