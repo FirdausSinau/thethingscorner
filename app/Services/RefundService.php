@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\User;
+use App\Notifications\RefundStatusChanged;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -152,6 +153,265 @@ class RefundService
             }
 
             throw $e;
+        }
+    }
+
+    /**
+     * Buat request refund pembatalan pesanan yang sudah dibayar.
+     * Tidak mengubah payment, order, atau stok.
+     */
+    public function requestCancellation(Order $order, ?User $requester = null): Refund
+    {
+        return DB::transaction(function () use ($order, $requester): Refund {
+            $lockedOrder = Order::query()
+                ->whereKey($order->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedOrder->status !== OrderStatus::Dibayar) {
+                $this->fail("Pesanan {$lockedOrder->order_code} berstatus {$lockedOrder->status->label()} dan tidak bisa mengajukan refund pembatalan.");
+            }
+
+            $payment = Payment::query()
+                ->where('order_id', $lockedOrder->id)
+                ->where('status', PaymentStatus::Paid->value)
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $payment) {
+                $this->fail("Pesanan {$lockedOrder->order_code} tidak punya pembayaran lunas.");
+            }
+
+            $this->assertNoExistingRefund($lockedOrder);
+
+            return Refund::create([
+                'order_id' => $lockedOrder->id,
+                'payment_id' => $payment->id,
+                'type' => Refund::TYPE_BEFORE_SHIPMENT,
+                'amount' => $payment->amount,
+                'reason' => 'Pembeli membatalkan pesanan setelah pembayaran',
+                'status' => Refund::STATUS_REQUESTED,
+                'requested_by' => $requester?->id,
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Request refund dari pembeli. Belum mengubah payment/order/stok.
+     */
+    public function request(
+        Order $order,
+        ?User $requester,
+        string $type,
+        int $amount,
+        string $reason,
+        ?UploadedFile $evidence = null,
+        bool $termsAccepted = false,
+    ): Refund {
+        if (! in_array($type, [
+            Refund::TYPE_BEFORE_SHIPMENT,
+            Refund::TYPE_AFTER_DELIVERY,
+            Refund::TYPE_RETURNED,
+            Refund::TYPE_LOST,
+        ], true)) {
+            $this->fail('Tipe refund tidak dikenal.');
+        }
+
+        if ($amount < 1) {
+            $this->fail('Nominal refund harus lebih dari 0.');
+        }
+
+        $reason = trim($reason);
+
+        if ($reason === '') {
+            $this->fail('Alasan refund wajib diisi.');
+        }
+
+        if (in_array($type, [Refund::TYPE_AFTER_DELIVERY, Refund::TYPE_RETURNED, Refund::TYPE_LOST], true)
+            && ! $termsAccepted) {
+            $this->fail('Persetujuan T&C refund wajib dicentang.');
+        }
+
+        if (in_array($type, [Refund::TYPE_AFTER_DELIVERY, Refund::TYPE_LOST], true) && ! $evidence) {
+            $this->fail('Bukti refund wajib diunggah untuk tipe ini.');
+        }
+
+        $evidencePath = $evidence ? $this->storeEvidence($evidence) : null;
+
+        try {
+            return DB::transaction(function () use (
+                $order,
+                $requester,
+                $type,
+                $amount,
+                $reason,
+                $evidencePath,
+            ): Refund {
+                $lockedOrder = Order::query()
+                    ->whereKey($order->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $payment = Payment::query()
+                    ->where('order_id', $lockedOrder->id)
+                    ->where('status', PaymentStatus::Paid->value)
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $payment) {
+                    $this->fail("Pesanan {$lockedOrder->order_code} tidak punya pembayaran lunas.");
+                }
+
+                if ($amount > $payment->amount) {
+                    $this->fail('Nominal refund melebihi nominal pembayaran.');
+                }
+
+                $this->assertNoExistingRefund($lockedOrder);
+                $this->assertEligible($lockedOrder, $type, (bool) $evidencePath, true);
+
+                return Refund::create([
+                    'order_id' => $lockedOrder->id,
+                    'payment_id' => $payment->id,
+                    'type' => $type,
+                    'amount' => $amount,
+                    'reason' => $reason,
+                    'evidence_path' => $evidencePath,
+                    'status' => Refund::STATUS_REQUESTED,
+                    'requested_by' => $requester?->id,
+                ]);
+            }, 3);
+        } catch (Throwable $e) {
+            if ($evidencePath) {
+                Storage::disk($this->disk())->delete($evidencePath);
+            }
+
+            throw $e;
+        }
+    }
+
+    public function approve(Refund $refund, User $admin, ?string $notes = null): void
+    {
+        if (! $admin->isAdminMaster() || ! $admin->is_active) {
+            throw new AuthorizationException('Refund hanya bisa diproses Admin Master.');
+        }
+
+        DB::transaction(function () use ($refund, $admin, $notes): void {
+            $lockedRefund = Refund::query()
+                ->whereKey($refund->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRefund->status !== Refund::STATUS_REQUESTED) {
+                $this->fail("Refund #{$lockedRefund->id} berstatus {$lockedRefund->status} dan tidak bisa disetujui.");
+            }
+
+            $order = Order::query()
+                ->whereKey($lockedRefund->order_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $payment = Payment::query()
+                ->whereKey($lockedRefund->payment_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($payment->status !== PaymentStatus::Paid) {
+                $this->fail("Pembayaran {$payment->external_id} berstatus {$payment->status->label()} dan tidak bisa direfund.");
+            }
+
+            $isCancellation = $lockedRefund->type === Refund::TYPE_BEFORE_SHIPMENT
+                && $order->status === OrderStatus::Dibatalkan;
+
+            if (! $isCancellation) {
+                $this->assertEligible(
+                    $order,
+                    $lockedRefund->type,
+                    (bool) $lockedRefund->evidence_path,
+                    true,
+                );
+            }
+
+            $payment->update([
+                'status' => PaymentStatus::Refunded,
+                'verified_by' => $payment->verified_by ?? $admin->id,
+                'refunded_at' => now(),
+                'refunded_by' => $admin->id,
+            ]);
+
+            if (! $isCancellation) {
+                $this->applyOrderState($order, $lockedRefund->type, $admin, $lockedRefund->reason);
+            }
+
+            $lockedRefund->update([
+                'status' => Refund::STATUS_PROCESSED,
+                'reviewed_by' => $admin->id,
+                'processed_at' => now(),
+                'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : $lockedRefund->notes,
+            ]);
+
+            $this->notifyRefund($order, $lockedRefund);
+        }, 3);
+    }
+
+    public function reject(Refund $refund, User $admin, string $notes): void
+    {
+        if (! $admin->isAdminMaster() || ! $admin->is_active) {
+            throw new AuthorizationException('Refund hanya bisa diproses Admin Master.');
+        }
+
+        $notes = trim($notes);
+
+        if ($notes === '') {
+            $this->fail('Alasan penolakan refund wajib diisi.');
+        }
+
+        DB::transaction(function () use ($refund, $admin, $notes): void {
+            $lockedRefund = Refund::query()
+                ->whereKey($refund->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedRefund->status !== Refund::STATUS_REQUESTED) {
+                $this->fail("Refund #{$lockedRefund->id} berstatus {$lockedRefund->status} dan tidak bisa ditolak.");
+            }
+
+            $order = Order::query()->whereKey($lockedRefund->order_id)->firstOrFail();
+
+            $lockedRefund->update([
+                'status' => Refund::STATUS_REJECTED,
+                'reviewed_by' => $admin->id,
+                'processed_at' => now(),
+                'notes' => $notes,
+            ]);
+
+            $this->notifyRefund($order, $lockedRefund);
+        }, 3);
+    }
+
+    private function assertNoExistingRefund(Order $order): void
+    {
+        $exists = Refund::query()
+            ->where('order_id', $order->id)
+            ->whereIn('status', [
+                Refund::STATUS_REQUESTED,
+                Refund::STATUS_APPROVED,
+                Refund::STATUS_PROCESSED,
+            ])
+            ->exists();
+
+        if ($exists) {
+            $this->fail("Pesanan {$order->order_code} sudah punya refund.");
+        }
+    }
+
+    private function notifyRefund(Order $order, Refund $refund): void
+    {
+        try {
+            $order->user?->notify(new RefundStatusChanged($order, $refund));
+        } catch (Throwable $e) {
+            report($e);
         }
     }
 
