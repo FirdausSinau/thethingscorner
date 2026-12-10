@@ -41,6 +41,8 @@
             </a>
         @endif
 
+        @include('storefront.orders.partials.actions', ['order' => $order])
+
         @include('storefront.orders.partials.summary', ['order' => $order])
         @include('storefront.orders.partials.items', ['order' => $order])
         @include('storefront.orders.partials.shipping', ['order' => $order])

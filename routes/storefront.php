@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\BuyerOrderActionController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
@@ -52,6 +53,11 @@ Route::post('/pesanan/{order:order_code}/pembayaran/bukti', [PaymentController::
     ->name('orders.payment.proof');
 Route::post('/pesanan/{order:order_code}/pembayaran/simulasi', [PaymentController::class, 'simulate'])
     ->name('orders.payment.simulate');
+
+Route::post('/pesanan/{order:order_code}/batal', [BuyerOrderActionController::class, 'cancel'])
+    ->name('orders.cancel');
+Route::post('/pesanan/{order:order_code}/terima', [BuyerOrderActionController::class, 'confirm'])
+    ->name('orders.confirm');
 
 Route::get('/lacak-pesanan', [GuestOrderController::class, 'lookupForm'])
     ->name('guest.orders.lookup');

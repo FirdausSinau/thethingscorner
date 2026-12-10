@@ -24,8 +24,8 @@ class OrderPolicy
             return Response::denyAsNotFound();
         }
 
-        if (! in_array($order->status, [OrderStatus::MenungguPembayaran, OrderStatus::Dipending], true)) {
-            return Response::deny('Pesanan ini sudah tidak bisa dibatalkan.');
+        if (! in_array($order->status, [OrderStatus::MenungguPembayaran, OrderStatus::Dibayar], true)) {
+            return Response::deny('Pesanan ini sudah diproses dan tidak bisa dibatalkan sendiri.');
         }
 
         return Response::allow();

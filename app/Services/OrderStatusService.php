@@ -29,8 +29,9 @@ class OrderStatusService
         ?string $note = null,
         bool $bySystem = false,
         bool $force = false,
+        bool $buyerCancel = false,
     ): Order {
-        return DB::transaction(function () use ($order, $to, $actor, $note, $bySystem, $force): Order {
+        return DB::transaction(function () use ($order, $to, $actor, $note, $bySystem, $force, $buyerCancel): Order {
             $order = Order::query()
                 ->whereKey($order->getKey())
                 ->lockForUpdate()
@@ -46,7 +47,15 @@ class OrderStatusService
                 $this->fail('Status Kedaluwarsa hanya bisa diatur otomatis oleh sistem.');
             }
 
-            if ($force) {
+            if ($buyerCancel) {
+                if ($to !== OrderStatus::Dibatalkan) {
+                    $this->fail('Pembatalan pembeli hanya bisa menuju status Dibatalkan.');
+                }
+
+                if (! in_array($from, [OrderStatus::MenungguPembayaran, OrderStatus::Dibayar], true)) {
+                    $this->fail("Pesanan {$order->order_code} berstatus {$from->label()} dan tidak bisa dibatalkan pembeli.");
+                }
+            } elseif ($force) {
                 if ($to !== OrderStatus::Dibatalkan || ! $actor?->isAdminMaster()) {
                     $this->fail('Pembatalan paksa hanya bisa dilakukan Admin Master.');
                 }

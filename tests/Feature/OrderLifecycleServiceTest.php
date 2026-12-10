@@ -105,12 +105,13 @@ class OrderLifecycleServiceTest extends TestCase
         $statuses = app(OrderStatusService::class);
         $admin = $this->userWithRole(UserRole::Admin);
 
-        $statuses->change($dipending->fresh(), OrderStatus::Dikemas, $admin);
-        $statuses->change($dipending->fresh(), OrderStatus::Dipending, $admin);
-
         $this->assertTrue(Gate::forUser($this->buyer)->allows('cancel', $dipending->fresh()));
 
-        $statuses->change($dipending->fresh(), OrderStatus::Dikirim, $admin);
+        $statuses->change($dipending->fresh(), OrderStatus::Dikemas, $admin);
+
+        $this->assertFalse(Gate::forUser($this->buyer)->allows('cancel', $dipending->fresh()));
+
+        $statuses->change($dipending->fresh(), OrderStatus::Dipending, $admin);
 
         $this->assertFalse(Gate::forUser($this->buyer)->allows('cancel', $dipending->fresh()));
     }
