@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\PrivacyRequestController as AdminPrivacyRequestController;
 use App\Http\Controllers\Admin\ProductColorController;
 use App\Http\Controllers\Admin\ProductColorImageController;
 use App\Http\Controllers\Admin\ProductController;
@@ -13,7 +14,7 @@ use App\Http\Controllers\Admin\ShipmentLabelController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'role:admin,admin_master'])
+Route::middleware(['auth', 'role:admin,admin_master', 'audit.admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function (): void {
@@ -60,5 +61,8 @@ Route::middleware(['auth', 'role:admin,admin_master'])
             Route::post('/admins', [UserController::class, 'store'])->name('admins.store');
             Route::patch('/admins/{user}/deactivate', [UserController::class, 'deactivate'])->name('admins.deactivate');
             Route::patch('/admins/{user}/activate', [UserController::class, 'activate'])->name('admins.activate');
+
+            Route::get('/permintaan-privasi', [AdminPrivacyRequestController::class, 'index'])->name('privacy-requests.index');
+            Route::post('/permintaan-privasi/{privacyRequest}', [AdminPrivacyRequestController::class, 'handle'])->name('privacy-requests.handle');
         });
     });

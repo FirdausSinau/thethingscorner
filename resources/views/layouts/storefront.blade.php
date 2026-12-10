@@ -70,6 +70,11 @@
     <footer class="border-t border-border bg-surface">
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted md:flex-row md:items-center md:justify-between md:px-8">
             <p>Handmade custom shoes · Bandung</p>
+            <div class="flex flex-wrap gap-4">
+                <a href="{{ route('legal.privacy') }}" class="hover:text-primary-dark">Kebijakan privasi</a>
+                <a href="{{ route('legal.terms') }}" class="hover:text-primary-dark">Syarat &amp; ketentuan</a>
+                <a href="{{ route('privacy.request') }}" class="hover:text-primary-dark">Permintaan data</a>
+            </div>
             <p>&copy; {{ date('Y') }} Thethingscorner</p>
         </div>
     </footer>

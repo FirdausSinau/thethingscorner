@@ -5,8 +5,10 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\GuestOrderController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,13 @@ Route::get('/dashboard', [DashboardController::class, 'index'])
 Route::get('/produk', [CatalogController::class, 'index'])->name('catalog.index');
 Route::get('/produk/{product:slug}', [ProductController::class, 'show'])
     ->name('products.show');
+
+Route::get('/privasi', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('/syarat', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/privasi/permintaan', [PrivacyRequestController::class, 'create'])->name('privacy.request');
+Route::post('/privasi/permintaan', [PrivacyRequestController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('privacy.request.store');
 
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
 Route::post('/keranjang', [CartController::class, 'store'])->name('cart.store');

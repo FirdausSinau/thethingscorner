@@ -132,6 +132,8 @@ class CartCheckoutUiTest extends TestCase
             'action' => 'place',
             'payment_method' => 'manual_transfer',
             'shipping_option' => $rates[0]['courier'].'|'.$rates[0]['service'],
+            'accepted_privacy' => '1',
+            'accepted_terms' => '1',
         ]);
 
         $order = Order::query()->firstOrFail();
@@ -175,6 +177,8 @@ class CartCheckoutUiTest extends TestCase
                 'action' => 'place',
                 'payment_method' => 'manual_transfer',
                 'shipping_option' => $rates[0]['courier'].'|'.$rates[0]['service'],
+                'accepted_privacy' => '1',
+                'accepted_terms' => '1',
             ]);
 
         $response->assertRedirect(route('checkout.index'));
@@ -271,6 +275,8 @@ class CartCheckoutUiTest extends TestCase
             'action' => 'place',
             'payment_method' => 'manual_transfer',
             'shipping_option' => $rates[0]['courier'].'|'.$rates[0]['service'],
+            'accepted_privacy' => '1',
+            'accepted_terms' => '1',
         ]);
 
         $order = Order::query()->firstOrFail();

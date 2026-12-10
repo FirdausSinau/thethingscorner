@@ -72,6 +72,8 @@ class AuthTest extends TestCase
             'email' => 'pembeli@example.com',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
+            'accepted_privacy' => '1',
+            'accepted_terms' => '1',
         ]);
 
         $response->assertRedirect(route('catalog.index'));

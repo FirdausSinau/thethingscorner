@@ -28,6 +28,36 @@
 
             @include('storefront.checkout.partials.summary', ['items' => $items, 'subtotal' => $subtotal])
 
+            @if (! empty($shippingRates))
+                <div class="space-y-3 rounded-2xl border border-border bg-surface p-5 text-sm">
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" name="accepted_privacy" value="1" required
+                               @checked(old('accepted_privacy')) class="mt-0.5 h-4 w-4 rounded border-border">
+                        <span>
+                            Saya sudah membaca
+                            <a href="{{ route('legal.privacy') }}" target="_blank" class="font-semibold text-primary underline">kebijakan privasi</a>
+                            versi {{ config('privacy.version') }}.
+                        </span>
+                    </label>
+                    @error('accepted_privacy')
+                        <p class="text-sm text-danger">{{ $message }}</p>
+                    @enderror
+
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" name="accepted_terms" value="1" required
+                               @checked(old('accepted_terms')) class="mt-0.5 h-4 w-4 rounded border-border">
+                        <span>
+                            Saya menyetujui
+                            <a href="{{ route('legal.terms') }}" target="_blank" class="font-semibold text-primary underline">syarat dan ketentuan</a>
+                            termasuk kebijakan refund.
+                        </span>
+                    </label>
+                    @error('accepted_terms')
+                        <p class="text-sm text-danger">{{ $message }}</p>
+                    @enderror
+                </div>
+            @endif
+
             <div class="flex flex-wrap items-center gap-3">
                 <button type="submit" name="action" value="rates"
                         class="min-h-11 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-semibold text-primary-dark transition hover:border-primary/40">

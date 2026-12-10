@@ -54,6 +54,30 @@
                        class="mt-2 block min-h-11 w-full rounded-xl border border-border bg-bg px-4 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-primary/40 focus:ring-2 focus:ring-primary/10">
             </div>
 
+            <label class="flex items-start gap-2 text-sm text-muted">
+                <input type="checkbox" name="accepted_privacy" value="1" required
+                       @checked(old('accepted_privacy')) class="mt-0.5 h-4 w-4 rounded border-border">
+                <span>
+                    Saya sudah membaca
+                    <a href="{{ route('legal.privacy') }}" target="_blank" class="font-semibold text-primary underline">kebijakan privasi</a>.
+                </span>
+            </label>
+            @error('accepted_privacy')
+                <p class="text-sm text-danger">{{ $message }}</p>
+            @enderror
+
+            <label class="flex items-start gap-2 text-sm text-muted">
+                <input type="checkbox" name="accepted_terms" value="1" required
+                       @checked(old('accepted_terms')) class="mt-0.5 h-4 w-4 rounded border-border">
+                <span>
+                    Saya menyetujui
+                    <a href="{{ route('legal.terms') }}" target="_blank" class="font-semibold text-primary underline">syarat dan ketentuan</a>.
+                </span>
+            </label>
+            @error('accepted_terms')
+                <p class="text-sm text-danger">{{ $message }}</p>
+            @enderror
+
             <button type="submit"
                     class="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark">
                 Daftar

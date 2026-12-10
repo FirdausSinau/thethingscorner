@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\PaymentMethod;
 use App\Models\Address;
 use App\Models\Order;
+use App\Models\PrivacyConsent;
 use App\Services\CartService;
 use App\Services\CheckoutService;
+use App\Services\ConsentService;
 use App\Services\PaymentService;
 use App\Services\ShippingService;
 use App\Support\GuestCart;
@@ -39,7 +41,7 @@ class CheckoutController extends Controller
         ]);
     }
 
-    public function store(Request $request, CheckoutService $checkout, CartService $cart, ShippingService $shipping, PaymentService $payments)
+    public function store(Request $request, CheckoutService $checkout, CartService $cart, ShippingService $shipping, PaymentService $payments, ConsentService $consents)
     {
         $this->ensureNotAdmin($request);
 
@@ -63,6 +65,8 @@ class CheckoutController extends Controller
             'guest_email' => [$request->user() ? 'nullable' : 'required', 'email', 'max:150'],
             'payment_method' => [$action === 'place' ? 'required' : 'nullable', Rule::enum(PaymentMethod::class)],
             'shipping_option' => [$action === 'place' ? 'required' : 'nullable', 'string', 'max:100'],
+            'accepted_privacy' => [$action === 'place' ? 'accepted' : 'nullable'],
+            'accepted_terms' => [$action === 'place' ? 'accepted' : 'nullable'],
         ]);
 
         $address = $this->addressFromData($data);
@@ -127,6 +131,12 @@ class CheckoutController extends Controller
             });
 
             $payments->createForOrder($order, $paymentMethod);
+
+            $consents->record($request, [
+                PrivacyConsent::TYPE_PRIVACY_POLICY,
+                PrivacyConsent::TYPE_TERMS,
+            ], $user);
+
             $this->clearCheckoutSession($request);
 
             return redirect()
@@ -153,6 +163,12 @@ class CheckoutController extends Controller
         );
 
         $payments->createForOrder($result['order'], $paymentMethod);
+
+        $consents->record($request, [
+            PrivacyConsent::TYPE_PRIVACY_POLICY,
+            PrivacyConsent::TYPE_TERMS,
+        ], null, (string) $data['guest_email']);
+
         $this->clearCheckoutSession($request);
 
         return redirect()->route('orders.payment', [

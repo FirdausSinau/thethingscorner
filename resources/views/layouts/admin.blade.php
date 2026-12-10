@@ -64,6 +64,10 @@
                    class="shrink-0 rounded-full px-3 py-2 font-medium transition {{ request()->routeIs('admin.admins.*') ? 'bg-primary/10 text-primary-dark' : 'text-muted hover:bg-primary/5 hover:text-primary-dark' }}">
                     Akun admin
                 </a>
+                <a href="{{ route('admin.privacy-requests.index') }}"
+                   class="shrink-0 rounded-full px-3 py-2 font-medium transition {{ request()->routeIs('admin.privacy-requests.*') ? 'bg-primary/10 text-primary-dark' : 'text-muted hover:bg-primary/5 hover:text-primary-dark' }}">
+                    Permintaan data
+                </a>
             @endif
         </div>
     </nav>
@@ -82,6 +86,11 @@
                        class="flex items-center justify-between rounded-xl px-3 py-2.5 transition {{ request()->routeIs('admin.admins.*') ? 'bg-primary/5 font-medium text-primary-dark' : 'text-muted hover:bg-primary/5 hover:text-primary-dark' }}"
                        @if (request()->routeIs('admin.admins.*')) aria-current="page" @endif>
                         Akun admin
+                    </a>
+                    <a href="{{ route('admin.privacy-requests.index') }}"
+                       class="flex items-center justify-between rounded-xl px-3 py-2.5 transition {{ request()->routeIs('admin.privacy-requests.*') ? 'bg-primary/5 font-medium text-primary-dark' : 'text-muted hover:bg-primary/5 hover:text-primary-dark' }}"
+                       @if (request()->routeIs('admin.privacy-requests.*')) aria-current="page" @endif>
+                        Permintaan data
                     </a>
                 @endif
 

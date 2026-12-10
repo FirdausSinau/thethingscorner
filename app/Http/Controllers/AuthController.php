@@ -6,7 +6,9 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordRequest;
+use App\Models\PrivacyConsent;
 use App\Models\User;
+use App\Services\ConsentService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,12 +53,19 @@ class AuthController extends Controller
         return view('auth.register');
     }
 
-    public function register(RegisterRequest $request): RedirectResponse
+    public function register(RegisterRequest $request, ConsentService $consents): RedirectResponse
     {
-        $user = User::create($request->validated());
+        $data = $request->safe()->only(['name', 'email', 'password']);
+
+        $user = User::create($data);
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        $consents->record($request, [
+            PrivacyConsent::TYPE_PRIVACY_POLICY,
+            PrivacyConsent::TYPE_TERMS,
+        ], $user);
 
         return redirect()->route('catalog.index');
     }
