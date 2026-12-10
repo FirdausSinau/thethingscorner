@@ -7,6 +7,7 @@ use App\Services\BuyerOrderActionService;
 use App\Support\OrderAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class BuyerOrderActionController extends Controller
 {
@@ -16,6 +17,10 @@ class BuyerOrderActionController extends Controller
         BuyerOrderActionService $actions,
     ): RedirectResponse {
         $user = OrderAccess::authorize($request, $order);
+
+        if ($user) {
+            Gate::authorize('cancel', $order);
+        }
 
         $actions->cancel($order, $user);
 
@@ -34,6 +39,10 @@ class BuyerOrderActionController extends Controller
         BuyerOrderActionService $actions,
     ): RedirectResponse {
         $user = OrderAccess::authorize($request, $order);
+
+        if ($user) {
+            Gate::authorize('confirm', $order);
+        }
 
         $actions->confirm($order, $user);
 

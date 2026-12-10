@@ -1,11 +1,22 @@
 @php
     $isAdmin = auth()->check() && auth()->user()->can('manage-orders');
-    $canCancel = ! $isAdmin && in_array($order->status, [\App\Enums\OrderStatus::MenungguPembayaran, \App\Enums\OrderStatus::Dibayar], true);
-    $canConfirm = ! $isAdmin && $order->status === \App\Enums\OrderStatus::Dikirim;
     $shipmentStatus = $order->latestShipment?->status;
+    $blockingRefund = $order->refunds
+        ->whereIn('status', [
+            \App\Models\Refund::STATUS_REQUESTED,
+            \App\Models\Refund::STATUS_APPROVED,
+            \App\Models\Refund::STATUS_PROCESSED,
+        ])
+        ->isNotEmpty();
+    $canCancel = ! $isAdmin
+        && ! $blockingRefund
+        && in_array($order->status, [\App\Enums\OrderStatus::MenungguPembayaran, \App\Enums\OrderStatus::Dibayar], true);
+    $canConfirm = ! $isAdmin
+        && $order->status === \App\Enums\OrderStatus::Dikirim
+        && ! in_array($shipmentStatus, [\App\Enums\ShipmentStatus::Returned, \App\Enums\ShipmentStatus::Lost, \App\Enums\ShipmentStatus::Exception], true);
     $canRefund = ! $isAdmin
         && $order->latestPayment?->status === \App\Enums\PaymentStatus::Paid
-        && $order->refunds->isEmpty()
+        && ! $blockingRefund
         && (
             in_array($order->status, [\App\Enums\OrderStatus::Dibayar, \App\Enums\OrderStatus::Dikemas, \App\Enums\OrderStatus::Dipending, \App\Enums\OrderStatus::Selesai], true)
             || in_array($shipmentStatus, [\App\Enums\ShipmentStatus::Returned, \App\Enums\ShipmentStatus::Lost], true)
@@ -29,7 +40,7 @@
     };
 @endphp
 
-@if ($canCancel || $canConfirm)
+@if ($canCancel || $canConfirm || $canRefund)
     <div class="mt-6 flex flex-wrap gap-3">
         @if ($canCancel)
             <form method="POST" action="{{ $actionUrl('orders.cancel') }}"

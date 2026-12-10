@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\UserRole;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ final class OrderAccess
     public static function authorize(Request $request, Order $order): ?User
     {
         if ($user = $request->user()) {
+            abort_unless($user->is_active && $user->role === UserRole::Buyer, 404);
             abort_unless($order->user_id === $user->id, 404);
 
             return $user;

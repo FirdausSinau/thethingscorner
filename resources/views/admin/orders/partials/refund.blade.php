@@ -8,7 +8,7 @@
 
     $types = [];
 
-    if (in_array($order->status, [\App\Enums\OrderStatus::Dibayar, \App\Enums\OrderStatus::Dikemas, \App\Enums\OrderStatus::Dipending], true)) {
+    if (in_array($order->status, [\App\Enums\OrderStatus::Dibayar, \App\Enums\OrderStatus::Dikemas, \App\Enums\OrderStatus::Dipending, \App\Enums\OrderStatus::Dibatalkan], true)) {
         $types[\App\Models\Refund::TYPE_BEFORE_SHIPMENT] = 'Refund sebelum kirim';
     }
 

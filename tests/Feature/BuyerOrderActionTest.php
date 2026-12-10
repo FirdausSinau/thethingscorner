@@ -121,8 +121,7 @@ class BuyerOrderActionTest extends TestCase
         $this->actingAs($this->buyer)
             ->from(route('orders.show', ['order' => $order->order_code]))
             ->post(route('orders.cancel', ['order' => $order->order_code]))
-            ->assertRedirect(route('orders.show', ['order' => $order->order_code]))
-            ->assertSessionHasErrors('status');
+            ->assertForbidden();
 
         $this->assertSame(OrderStatus::Dikemas, $order->fresh()->status);
     }
@@ -206,8 +205,7 @@ class BuyerOrderActionTest extends TestCase
         $this->actingAs($this->buyer)
             ->from(route('orders.show', ['order' => $order->order_code]))
             ->post(route('orders.confirm', ['order' => $order->order_code]))
-            ->assertRedirect(route('orders.show', ['order' => $order->order_code]))
-            ->assertSessionHasErrors('status');
+            ->assertForbidden();
 
         $this->assertSame(OrderStatus::MenungguPembayaran, $order->fresh()->status);
     }

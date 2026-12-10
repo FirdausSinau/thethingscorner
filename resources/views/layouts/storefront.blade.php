@@ -74,6 +74,16 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <div class="mx-auto mt-4 w-full max-w-6xl px-5 md:px-8">
+                <div class="rounded-xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         @yield('content')
     </main>
 

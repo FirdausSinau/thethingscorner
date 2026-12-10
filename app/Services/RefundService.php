@@ -109,15 +109,10 @@ class RefundService
                     $this->fail("Pesanan {$lockedOrder->order_code} tidak punya pembayaran lunas yang bisa direfund.");
                 }
 
-                $alreadyRefunded = (int) Refund::query()
-                    ->where('order_id', $lockedOrder->id)
-                    ->where('status', Refund::STATUS_PROCESSED)
-                    ->sum('amount');
+                $this->assertNoExistingRefund($lockedOrder);
 
-                $refundable = $payment->amount - $alreadyRefunded;
-
-                if ($amount > $refundable) {
-                    $this->fail('Nominal refund melebihi sisa dana yang bisa dikembalikan.');
+                if ($amount !== $payment->amount) {
+                    $this->fail('Refund Fase 1 harus mengembalikan seluruh nominal pembayaran.');
                 }
 
                 $this->assertEligible($lockedOrder, $type, (bool) $evidencePath, $requireEvidence);
@@ -144,6 +139,8 @@ class RefundService
                 ]);
 
                 $this->applyOrderState($lockedOrder, $type, $admin, $reason);
+
+                $this->notifyRefund($lockedOrder, $refund);
 
                 return $refund;
             }, 3);
@@ -268,6 +265,10 @@ class RefundService
                     $this->fail('Nominal refund melebihi nominal pembayaran.');
                 }
 
+                if ($amount !== $payment->amount) {
+                    $this->fail('Refund Fase 1 harus mengembalikan seluruh nominal pembayaran.');
+                }
+
                 $this->assertNoExistingRefund($lockedOrder);
                 $this->assertEligible($lockedOrder, $type, (bool) $evidencePath, true);
 
@@ -319,6 +320,10 @@ class RefundService
 
             if ($payment->status !== PaymentStatus::Paid) {
                 $this->fail("Pembayaran {$payment->external_id} berstatus {$payment->status->label()} dan tidak bisa direfund.");
+            }
+
+            if ($lockedRefund->amount !== $payment->amount) {
+                $this->fail('Refund Fase 1 harus mengembalikan seluruh nominal pembayaran.');
             }
 
             $isCancellation = $lockedRefund->type === Refund::TYPE_BEFORE_SHIPMENT
@@ -424,6 +429,7 @@ class RefundService
                 OrderStatus::Dibayar,
                 OrderStatus::Dikemas,
                 OrderStatus::Dipending,
+                OrderStatus::Dibatalkan,
             ], true),
             Refund::TYPE_AFTER_DELIVERY => $order->status === OrderStatus::Selesai,
             Refund::TYPE_RETURNED => $shipment?->status === ShipmentStatus::Returned,

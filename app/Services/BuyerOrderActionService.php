@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Enums\ShipmentStatus;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +52,14 @@ class BuyerOrderActionService
 
             if ($locked->status !== OrderStatus::Dikirim) {
                 $this->fail("Pesanan {$locked->order_code} berstatus {$locked->status->label()} dan belum bisa dikonfirmasi diterima.");
+            }
+
+            if (in_array($locked->latestShipment?->status, [
+                ShipmentStatus::Returned,
+                ShipmentStatus::Lost,
+                ShipmentStatus::Exception,
+            ], true)) {
+                $this->fail("Pesanan {$locked->order_code} punya kendala pengiriman dan tidak bisa dikonfirmasi diterima.");
             }
 
             return $this->statusService->change(

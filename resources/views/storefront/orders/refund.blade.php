@@ -36,8 +36,9 @@
             <div>
                 <label for="amount" class="block text-sm font-medium">Nominal refund</label>
                 <input id="amount" name="amount" type="number" min="1" max="{{ $payment->amount }}"
-                       value="{{ old('amount', $payment->amount) }}" required
-                       class="mt-1 min-h-11 w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm">
+                       value="{{ old('amount', $payment->amount) }}" readonly required
+                       class="mt-1 min-h-11 w-full rounded-xl border border-border bg-bg px-4 py-2.5 text-sm">
+                <p class="mt-1 text-xs text-muted">Refund Fase 1 dikembalikan penuh sesuai nominal pembayaran.</p>
             </div>
 
             <div>

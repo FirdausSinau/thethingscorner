@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ShipmentStatus;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Refund;
 use App\Services\RefundService;
 use App\Support\OrderAccess;
@@ -27,9 +28,13 @@ class RefundRequestController extends Controller
             abort(403, 'Refund belum tersedia untuk pesanan ini.');
         }
 
-        if ($order->refunds()->exists()) {
+        if ($order->refunds()->whereIn('status', [
+            Refund::STATUS_REQUESTED,
+            Refund::STATUS_APPROVED,
+            Refund::STATUS_PROCESSED,
+        ])->exists()) {
             return redirect($this->orderUrl($request, $order))
-                ->with('status', 'Pesanan ini sudah punya pengajuan refund.');
+                ->with('status', 'Pesanan ini masih punya refund aktif.');
         }
 
         $urls = $this->urls($request, $order);
@@ -110,7 +115,7 @@ class RefundRequestController extends Controller
         };
     }
 
-    private function paidPayment(Order $order)
+    private function paidPayment(Order $order): ?Payment
     {
         return $order->payments()
             ->where('status', PaymentStatus::Paid->value)
