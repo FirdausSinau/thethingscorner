@@ -1,6 +1,6 @@
 # Decision Log — The Things Corner
 
-**Versi:** 0.15  
+**Versi:** 0.16  
 **Tanggal:** 10 Desember 2026  
 **Status:** Aktif, direvisi setelah review aplikasi  
 **Referensi:** RFP v0.3, PRD Fase 1 v0.2, `plan-revisi-fase-1-2026-12-10.md`
@@ -81,6 +81,7 @@ Aturan:
 | D-50 | Batal setelah bayar | Pesanan langsung `DIBATALKAN`, stok kembali, refund `before_shipment` masuk antrean Admin Master; payment tetap `PAID` sampai disetujui | Confirmed | Stok, payment, refund | Tim |
 | D-51 | Refund request pembeli | Request disimpan di `refunds` status `requested`; Admin Master approve/reject; approve memakai aturan refund yang ada | Confirmed | Refund, notifikasi, admin UI | Tim |
 | D-52 | Notifikasi pembeli | Notifikasi database hanya untuk pembeli berakun; guest melihat status di halaman pesanan | Confirmed | Notifikasi, UI | Tim |
+| D-53 | Refund Fase 1 | Refund harus penuh sebesar nominal pembayaran; partial refund ditunda | Confirmed | Refund, payment, form | Tim |
 
 ---
 
@@ -615,6 +616,14 @@ Status: **Confirmed** 10 Desember 2026.
 
 Notifikasi database hanya untuk pembeli berakun. Guest melihat status di halaman pesanan. Notifikasi dibuat saat status pesanan berubah dan saat refund disetujui/ditolak.
 
+### D-53 - Refund Fase 1 penuh
+
+Status: **Confirmed** 10 Desember 2026.
+
+Refund Fase 1 harus mengembalikan seluruh nominal pembayaran. Partial refund ditunda karena payment hanya punya status `PAID`/`REFUNDED`; menandai payment `REFUNDED` setelah refund sebagian akan menutup sisa dana.
+
+Admin Master masih bisa menyelesaikan refund pesanan `DIBATALKAN` lewat form refund langsung setelah request ditolak. Stok tidak dikembalikan dua kali.
+
 ---
 
 ## 4. Fitur yang ditunda
@@ -674,3 +683,4 @@ Notifikasi database hanya untuk pembeli berakun. Guest melihat status di halaman
 | 0.13 | 10 Des 2026 | Review aplikasi: satu pool + buffer (D-38), stock ledger (D-39), guest checkout (D-40), refund record (D-41), LOST/EXCEPTION (D-42), webhook security (D-43), PDP client (D-44), Biteship (D-45), Midtrans (D-46), E2E (D-47) |
 | 0.14 | 10 Des 2026 | Eksekusi full-stack, branch `rework/phase-1`, commit per phase, main hanya setelah E2E/UAT (D-48) |
 | 0.15 | 10 Des 2026 | Aksi pembeli: batal sampai `DIBAYAR`, refund request, approve Admin Master, notifikasi database (D-49..D-52) |
+| 0.16 | 10 Des 2026 | Review fix: refund penuh Fase 1, guard refund aktif, policy pembeli, error UI, konfirmasi shipment bermasalah (D-53) |
