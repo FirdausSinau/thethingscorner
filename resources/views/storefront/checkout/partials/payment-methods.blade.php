@@ -4,7 +4,7 @@
     <div class="mt-4 space-y-2">
         @foreach ($paymentMethods as $method)
             <label class="flex items-center gap-2 text-sm">
-                <input type="radio" name="payment_method" value="{{ $method->value }}" required
+                <input type="radio" name="payment_method" value="{{ $method->value }}"
                        @checked(old('payment_method', 'manual_transfer') === $method->value)>
                 {{ $method->label() }} (batas bayar {{ $method->reservationLabel() }})
             </label>

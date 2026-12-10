@@ -16,14 +16,33 @@
         <form method="POST" action="{{ route('checkout.store') }}" class="mt-8 space-y-8">
             @csrf
 
-            @include('storefront.checkout.partials.address-form', ['defaultAddress' => $defaultAddress])
+            @include('storefront.checkout.partials.address-form', [
+                'checkoutAddress' => $checkoutAddress,
+                'defaultAddress' => $defaultAddress,
+                'isGuest' => $isGuest,
+            ])
+
+            @include('storefront.checkout.partials.shipping-rates', ['shippingRates' => $shippingRates])
+
             @include('storefront.checkout.partials.payment-methods', ['paymentMethods' => $paymentMethods])
+
             @include('storefront.checkout.partials.summary', ['items' => $items, 'subtotal' => $subtotal])
 
-            <button type="submit"
-                    class="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-dark">
-                Buat pesanan
-            </button>
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="submit" name="action" value="rates"
+                        class="min-h-11 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-semibold text-primary-dark transition hover:border-primary/40">
+                    Cek ongkir
+                </button>
+
+                @if (! empty($shippingRates))
+                    <button type="submit" name="action" value="place"
+                            class="min-h-11 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-dark">
+                        Buat pesanan
+                    </button>
+                @else
+                    <p class="text-sm text-muted">Hitung ongkir dulu sebelum membuat pesanan.</p>
+                @endif
+            </div>
         </form>
     </section>
 @endsection

@@ -37,6 +37,102 @@ class CartService
         return $item->load('variant.color.product');
     }
 
+    public function addGuest(string $sessionId, ProductVariant $variant, int $qty = 1): CartItem
+    {
+        $sessionId = trim($sessionId);
+
+        if ($sessionId === '') {
+            throw ValidationException::withMessages([
+                'cart' => 'Sesi keranjang tidak valid.',
+            ]);
+        }
+
+        $this->ensurePurchasable($variant);
+
+        if ($qty < 1) {
+            throw ValidationException::withMessages([
+                'qty' => 'Jumlah minimal 1.',
+            ]);
+        }
+
+        $item = CartItem::firstOrNew([
+            'user_id' => null,
+            'session_id' => $sessionId,
+            'variant_id' => $variant->id,
+        ]);
+
+        $newQty = ($item->exists ? $item->qty : 0) + $qty;
+
+        $this->ensureStock($variant, $newQty);
+
+        $item->qty = $newQty;
+        $item->save();
+
+        return $item->load('variant.color.product');
+    }
+
+    public function updateGuest(string $sessionId, CartItem $item, int $qty): CartItem
+    {
+        $this->ensureGuestOwned($sessionId, $item);
+
+        if ($qty < 1) {
+            throw ValidationException::withMessages([
+                'qty' => 'Jumlah minimal 1.',
+            ]);
+        }
+
+        $variant = $item->variant()->with('color.product')->firstOrFail();
+
+        $this->ensurePurchasable($variant);
+        $this->ensureStock($variant, $qty);
+
+        $item->update(['qty' => $qty]);
+
+        return $item->load('variant.color.product');
+    }
+
+    public function removeGuest(string $sessionId, CartItem $item): void
+    {
+        $this->ensureGuestOwned($sessionId, $item);
+
+        $item->delete();
+    }
+
+    public function clearGuest(string $sessionId): void
+    {
+        CartItem::query()
+            ->whereNull('user_id')
+            ->where('session_id', $sessionId)
+            ->delete();
+    }
+
+    /**
+     * @return Collection<int, CartItem>
+     */
+    public function guestItems(string $sessionId): Collection
+    {
+        return CartItem::query()
+            ->with(['variant.color.product'])
+            ->whereNull('user_id')
+            ->where('session_id', $sessionId)
+            ->latest('updated_at')
+            ->get();
+    }
+
+    /**
+     * @return array{items: Collection<int, CartItem>, subtotal: int, count: int}
+     */
+    public function guestSummary(string $sessionId): array
+    {
+        $items = $this->guestItems($sessionId);
+
+        return [
+            'items' => $items,
+            'subtotal' => (int) $items->sum(fn (CartItem $item) => $item->line_total),
+            'count' => (int) $items->sum('qty'),
+        ];
+    }
+
     public function update(User $user, CartItem $item, int $qty): CartItem
     {
         $this->ensureOwned($user, $item);
@@ -137,5 +233,13 @@ class CartService
     private function ensureOwned(User $user, CartItem $item): void
     {
         abort_unless($item->user_id === $user->id, 404);
+    }
+
+    private function ensureGuestOwned(string $sessionId, CartItem $item): void
+    {
+        abort_unless(
+            $item->user_id === null && $item->session_id === $sessionId,
+            404
+        );
     }
 }

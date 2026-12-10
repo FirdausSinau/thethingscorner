@@ -67,6 +67,36 @@ class PhaseAFoundationTest extends TestCase
         $this->assertSame('tamu@example.test', $order->customer_email);
     }
 
+    public function test_guest_can_lookup_order_with_code_and_email(): void
+    {
+        $order = $this->guestOrder();
+
+        $response = $this->post(route('guest.orders.lookup.store'), [
+            'order_code' => $order->order_code,
+            'email' => 'tamu@example.test',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertStringContainsString('/lacak-pesanan/'.$order->order_code, $response->headers->get('Location'));
+
+        $this->get($response->headers->get('Location'))
+            ->assertOk()
+            ->assertSee($order->order_code);
+    }
+
+    public function test_guest_order_show_requires_valid_token(): void
+    {
+        $order = $this->guestOrder();
+        $order->forceFill(['guest_access_token_hash' => hash('sha256', 'valid-token')])->save();
+
+        $this->get(route('guest.orders.show', $order))
+            ->assertNotFound();
+
+        $this->get(route('guest.orders.show', ['order' => $order, 'token' => 'valid-token']))
+            ->assertOk()
+            ->assertSee($order->order_code);
+    }
+
     public function test_guest_cart_item_can_be_created_with_session(): void
     {
         $item = CartItem::create([
