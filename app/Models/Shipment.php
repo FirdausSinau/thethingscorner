@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'shipped_at',
     'delivered_at',
     'notes',
+    'exception_reason',
+    'lost_at',
+    'returned_at',
 ])]
 class Shipment extends Model
 {
@@ -51,6 +54,8 @@ class Shipment extends Model
             'weight_grams' => 'integer',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
+            'lost_at' => 'datetime',
+            'returned_at' => 'datetime',
         ];
     }
 
@@ -74,6 +79,7 @@ class Shipment extends Model
             ShipmentStatus::Pending->value,
             ShipmentStatus::Pickup->value,
             ShipmentStatus::InTransit->value,
+            ShipmentStatus::Exception->value,
         ]);
     }
 }

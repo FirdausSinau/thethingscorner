@@ -26,7 +26,11 @@ class AutoCompleteOrders extends Command
                 foreach ($orders as $order) {
                     $shipment = $order->latestShipment;
 
-                    if ($shipment?->status === ShipmentStatus::Returned) {
+                    if (in_array($shipment?->status, [
+                        ShipmentStatus::Returned,
+                        ShipmentStatus::Lost,
+                        ShipmentStatus::Exception,
+                    ], true)) {
                         continue;
                     }
 

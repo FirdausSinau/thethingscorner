@@ -283,6 +283,18 @@ class ShippingService
                 }
             }
 
+            if ($event->status === ShipmentStatus::Lost) {
+                $attributes['lost_at'] = $event->occurredAt;
+            }
+
+            if ($event->status === ShipmentStatus::Returned) {
+                $attributes['returned_at'] = $event->occurredAt;
+            }
+
+            if ($event->status === ShipmentStatus::Exception) {
+                $attributes['exception_reason'] = $event->description;
+            }
+
             $locked->update($attributes);
 
             if (in_array($event->status, [ShipmentStatus::Pickup, ShipmentStatus::InTransit, ShipmentStatus::Delivered], true)) {

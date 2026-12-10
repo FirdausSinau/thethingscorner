@@ -2,13 +2,16 @@
 
 namespace App\Models\Product;
 
+use App\Models\CartItem;
+use App\Models\OrderItem;
+use App\Models\StockReservation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['product_color_id', 'size', 'sku', 'stock', 'stock_reserved', 'price'])]
+#[Fillable(['product_color_id', 'size', 'sku', 'stock', 'stock_reserved', 'stock_buffer', 'price'])]
 class ProductVariant extends Model
 {
     protected function casts(): array
@@ -16,6 +19,7 @@ class ProductVariant extends Model
         return [
             'stock' => 'integer',
             'stock_reserved' => 'integer',
+            'stock_buffer' => 'integer',
             'price' => 'integer',
         ];
     }
@@ -27,22 +31,22 @@ class ProductVariant extends Model
 
     public function cartItems(): HasMany
     {
-        return $this->hasMany(\App\Models\CartItem::class, 'variant_id');
+        return $this->hasMany(CartItem::class, 'variant_id');
     }
 
     public function orderItems(): HasMany
     {
-        return $this->hasMany(\App\Models\OrderItem::class, 'variant_id');
+        return $this->hasMany(OrderItem::class, 'variant_id');
     }
 
     public function stockReservations(): HasMany
     {
-        return $this->hasMany(\App\Models\StockReservation::class, 'variant_id');
+        return $this->hasMany(StockReservation::class, 'variant_id');
     }
 
     protected function stockAvailable(): Attribute
     {
-        return Attribute::get(fn () => $this->stock - $this->stock_reserved);
+        return Attribute::get(fn () => max(0, $this->stock - $this->stock_reserved - $this->stock_buffer));
     }
 
     protected function effectivePrice(): Attribute

@@ -253,4 +253,44 @@ class OrderLifecycleServiceTest extends TestCase
         $this->assertSame(OrderStatus::Dibatalkan, $order->fresh()->status);
         $this->assertSame($stockBefore, $this->variant->fresh()->stock);
     }
+
+    public function test_lost_shipment_can_be_refunded_without_restocking(): void
+    {
+        $order = $this->placeOrder();
+        $this->pay($order);
+        $stockAfterPayment = $this->variant->fresh()->stock;
+
+        $statuses = app(OrderStatusService::class);
+        $admin = $this->userWithRole(UserRole::Admin);
+        $master = $this->userWithRole(UserRole::AdminMaster);
+
+        $statuses->change($order->fresh(), OrderStatus::Dikemas, $admin);
+
+        $shipping = app(ShippingService::class);
+        $shipment = $shipping->createForOrder($order->fresh(), 'JNE', 'REG', 1000, 9000, 'JNE-LOST');
+
+        $shipping->updateTracking($shipment, new TrackingEvent(
+            trackingNumber: 'JNE-LOST',
+            status: ShipmentStatus::Pickup,
+            description: 'Paket dijemput',
+            occurredAt: now(),
+        ));
+
+        $shipping->updateTracking($shipment->fresh(), new TrackingEvent(
+            trackingNumber: 'JNE-LOST',
+            status: ShipmentStatus::Lost,
+            description: 'Paket hilang',
+            occurredAt: now(),
+        ));
+
+        $this->assertSame(ShipmentStatus::Lost, $shipment->fresh()->status);
+        $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
+
+        $payment = $order->latestPayment()->first();
+        app(PaymentService::class)->refundManual($payment->fresh(), $master, 'Paket hilang');
+
+        $this->assertSame(PaymentStatus::Refunded, $payment->fresh()->status);
+        $this->assertSame(OrderStatus::Dibatalkan, $order->fresh()->status);
+        $this->assertSame($stockAfterPayment, $this->variant->fresh()->stock);
+    }
 }

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'variant_id', 'qty'])]
+#[Fillable(['user_id', 'session_id', 'variant_id', 'qty'])]
 class CartItem extends Model
 {
     /**
@@ -21,6 +21,11 @@ class CartItem extends Model
         return [
             'qty' => 'integer',
         ];
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->user_id === null;
     }
 
     public function user(): BelongsTo

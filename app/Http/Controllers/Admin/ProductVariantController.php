@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product\ProductColor;
 use App\Models\Product\ProductVariant;
+use App\Models\StockMovement;
+use App\Services\StockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,24 +18,36 @@ class ProductVariantController extends Controller
     public function store(Request $request, ProductColor $color)
     {
         $data = $request->validate([
-            'size'  => ['required', 'string', 'max:10',
+            'size' => ['required', 'string', 'max:10',
                 Rule::unique('product_variants', 'size')->where('product_color_id', $color->id)],
             'stock' => ['required', 'integer', 'min:0'],
             'price' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $data['sku'] = $this->makeSku($color, $data['size']);
-        $color->variants()->create($data);
+        $initialStock = (int) $data['stock'];
+        $data['stock'] = 0;
 
-        return back()->with('status', 'Ukuran ' . $data['size'] . ' ditambahkan.');
+        $variant = $color->variants()->create($data);
+
+        if ($initialStock > 0) {
+            app(StockService::class)->setInitialStock(
+                variant: $variant,
+                stock: $initialStock,
+                note: 'Stok awal varian',
+                source: StockMovement::SOURCE_ADMIN,
+            );
+        }
+
+        return back()->with('status', 'Ukuran '.$data['size'].' ditambahkan.');
     }
 
     public function updateMany(Request $request, ProductColor $color)
     {
         $request->validate([
-            'variants'         => ['required', 'array'],
+            'variants' => ['required', 'array'],
             'variants.*.stock' => ['required', 'integer', 'min:0'],
-            'variants.*.seen'  => ['required', 'integer'],
+            'variants.*.seen' => ['required', 'integer'],
             'variants.*.price' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -61,14 +75,21 @@ class ProductVariantController extends Controller
                     ]);
                 }
 
+                app(StockService::class)->setPhysicalStock(
+                    variant: $variant,
+                    stock: (int) $row['stock'],
+                    actor: $request->user(),
+                    note: 'Penyesuaian stok admin',
+                    source: StockMovement::SOURCE_ADMIN,
+                );
+
                 $variant->update([
-                    'stock' => (int) $row['stock'],
                     'price' => isset($row['price']) && $row['price'] !== '' ? (int) $row['price'] : null,
                 ]);
             }
         });
 
-        return back()->with('status', 'Stok warna ' . $color->name . ' disimpan.');
+        return back()->with('status', 'Stok warna '.$color->name.' disimpan.');
     }
 
     public function destroy(ProductVariant $variant)
@@ -86,11 +107,11 @@ class ProductVariantController extends Controller
 
     private function makeSku(ProductColor $color, string $size): string
     {
-        $base = $sku = strtoupper(Str::slug($color->product->slug . '-' . $color->name . '-' . $size));
+        $base = $sku = strtoupper(Str::slug($color->product->slug.'-'.$color->name.'-'.$size));
         $i = 2;
 
         while (ProductVariant::where('sku', $sku)->exists()) {
-            $sku = $base . '-' . $i++;
+            $sku = $base.'-'.$i++;
         }
 
         return $sku;

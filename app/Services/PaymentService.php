@@ -265,7 +265,12 @@ class PaymentService
 
         $oldPath = $payment->proof_path;
 
-        $payment->update(['proof_path' => $path]);
+        $payment->update([
+            'proof_path' => $path,
+            'rejection_reason' => null,
+            'rejected_by' => null,
+            'rejected_at' => null,
+        ]);
 
         if ($oldPath && $oldPath !== $path) {
             Storage::disk($disk)->delete($oldPath);
@@ -338,8 +343,8 @@ class PaymentService
             }
 
             if ($order->status === OrderStatus::Dikirim
-                && $order->latestShipment?->status !== ShipmentStatus::Returned) {
-                $this->fail('Refund setelah dikirim hanya bisa setelah paket dikembalikan ke toko.');
+                && ! in_array($order->latestShipment?->status, [ShipmentStatus::Returned, ShipmentStatus::Lost], true)) {
+                $this->fail('Refund setelah dikirim hanya bisa setelah paket dikembalikan atau dinyatakan hilang.');
             }
 
             if (in_array($order->status, [OrderStatus::Selesai, OrderStatus::Kedaluwarsa], true)) {
@@ -349,6 +354,8 @@ class PaymentService
             $locked->update([
                 'status' => PaymentStatus::Refunded,
                 'verified_by' => $admin->id,
+                'refunded_at' => now(),
+                'refunded_by' => $admin->id,
             ]);
 
             if ($order->status !== OrderStatus::Dibatalkan) {
@@ -403,6 +410,12 @@ class PaymentService
             if ($locked->status !== PaymentStatus::Pending) {
                 $this->fail("Pembayaran {$locked->external_id} berstatus {$locked->status->label()} dan tidak bisa ditolak.");
             }
+
+            $locked->update([
+                'rejection_reason' => $note,
+                'rejected_by' => $admin->id,
+                'rejected_at' => now(),
+            ]);
 
             $this->logIntegration(
                 provider: $locked->provider,

@@ -7,15 +7,15 @@ use App\Enums\ReservationStatus;
 use App\Enums\ShipmentStatus;
 use App\Models\Order;
 use App\Models\OrderStatusLog;
-use App\Models\Product\ProductVariant;
 use App\Models\User;
 use App\Notifications\OrderStatusChanged;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class OrderStatusService
 {
+    public function __construct(private StockService $stock) {}
+
     /**
      * Ubah status order dan sesuaikan stok dalam satu transaksi.
      *
@@ -56,14 +56,14 @@ class OrderStatusService
                 }
 
                 if ($from === OrderStatus::Dikirim
-                    && $order->latestShipment?->status !== ShipmentStatus::Returned) {
-                    $this->fail('Pembatalan setelah dikirim hanya bisa setelah paket dikembalikan ke toko.');
+                    && ! in_array($order->latestShipment?->status, [ShipmentStatus::Returned, ShipmentStatus::Lost], true)) {
+                    $this->fail('Pembatalan setelah dikirim hanya bisa setelah paket dikembalikan atau dinyatakan hilang.');
                 }
             } elseif (! $from->canTransitionTo($to)) {
                 $this->fail($this->transitionMessage($order, $from, $to));
             }
 
-            $this->syncStock($order, $from, $to);
+            $this->syncStock($order, $from, $to, $actor);
 
             $order->status = $to;
 
@@ -107,7 +107,7 @@ class OrderStatusService
         return "{$order->order_code}: {$from->label()} tidak bisa langsung menjadi {$to->label()}. Langkah yang diizinkan: {$allowed}.";
     }
 
-    private function syncStock(Order $order, OrderStatus $from, OrderStatus $to): void
+    private function syncStock(Order $order, OrderStatus $from, OrderStatus $to, ?User $actor = null): void
     {
         $cancelling = $to->isCancelled();
 
@@ -118,59 +118,51 @@ class OrderStatusService
                 $this->fail("Reservasi stok {$order->order_code} sudah tidak aktif (kedaluwarsa), jadi pembayaran tidak bisa dikonfirmasi.");
             }
 
-            $variants = $this->lockVariants($reservations->pluck('variant_id'));
-
             foreach ($reservations as $reservation) {
-                $variant = $variants->get($reservation->variant_id);
-
-                if (! $variant) {
-                    $this->fail("Varian untuk reservasi {$order->order_code} tidak ditemukan.");
-                }
-
-                if ($variant->stock_reserved < $reservation->qty) {
-                    $this->fail("Data reservasi {$variant->sku} tidak konsisten. Periksa stok fisik dan stok yang ditahan.");
-                }
-
-                if (! $cancelling && $variant->stock < $reservation->qty) {
-                    $this->fail("Stok fisik {$variant->sku} ({$variant->stock}) kurang dari pesanan ({$reservation->qty}). Perbarui stok dulu.");
-                }
-
-                $variant->decrement('stock_reserved', $reservation->qty);
-
                 if (! $cancelling) {
-                    $variant->decrement('stock', $reservation->qty);
+                    $this->stock->consumeReservation(
+                        reservation: $reservation,
+                        order: $order,
+                        actor: $actor,
+                        note: 'Pembayaran diterima',
+                    );
+
+                    continue;
                 }
 
-                $reservation->update([
-                    'status' => match (true) {
-                        ! $cancelling => ReservationStatus::Consumed,
-                        $to === OrderStatus::Kedaluwarsa => ReservationStatus::Expired,
-                        default => ReservationStatus::Released,
-                    },
-                ]);
+                $this->stock->releaseReservation(
+                    reservation: $reservation,
+                    order: $order,
+                    status: $to === OrderStatus::Kedaluwarsa
+                        ? ReservationStatus::Expired
+                        : ReservationStatus::Released,
+                    actor: $actor,
+                    note: $to === OrderStatus::Kedaluwarsa
+                        ? 'Reservasi kedaluwarsa'
+                        : 'Pembatalan order',
+                );
             }
 
             return;
         }
 
-        if ($cancelling) {
-            $items = $order->items;
-            $variants = $this->lockVariants($items->pluck('variant_id'));
-
-            foreach ($items as $item) {
-                $variants->get($item->variant_id)?->increment('stock', $item->qty);
-            }
+        if (! $cancelling) {
+            return;
         }
-    }
 
-    private function lockVariants(Collection $ids): Collection
-    {
-        return ProductVariant::query()
-            ->whereIn('id', $ids->unique())
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get()
-            ->keyBy('id');
+        // Barang yang hilang di pengiriman tidak masuk kembali ke stok.
+        if ($order->latestShipment?->status === ShipmentStatus::Lost) {
+            return;
+        }
+
+        foreach ($order->items as $item) {
+            $this->stock->restockOrderItem(
+                order: $order,
+                item: $item,
+                actor: $actor,
+                note: 'Stok order dikembalikan',
+            );
+        }
     }
 
     private function fail(string $message): never

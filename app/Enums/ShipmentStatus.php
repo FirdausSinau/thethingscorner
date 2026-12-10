@@ -9,6 +9,8 @@ enum ShipmentStatus: string
     case InTransit = 'IN_TRANSIT';
     case Delivered = 'DELIVERED';
     case Returned = 'RETURNED';
+    case Lost = 'LOST';
+    case Exception = 'EXCEPTION';
 
     public function label(): string
     {
@@ -18,6 +20,8 @@ enum ShipmentStatus: string
             self::InTransit => 'Dalam perjalanan',
             self::Delivered => 'Diterima',
             self::Returned => 'Dikembalikan',
+            self::Lost => 'Hilang',
+            self::Exception => 'Exception pengiriman',
         };
     }
 
@@ -29,10 +33,11 @@ enum ShipmentStatus: string
     public function allowedNext(): array
     {
         return match ($this) {
-            self::Pending => [self::Pickup, self::InTransit, self::Returned],
-            self::Pickup => [self::InTransit, self::Returned],
-            self::InTransit => [self::Delivered, self::Returned],
-            self::Delivered, self::Returned => [],
+            self::Pending => [self::Pickup, self::InTransit, self::Returned, self::Lost, self::Exception],
+            self::Pickup => [self::InTransit, self::Returned, self::Lost, self::Exception],
+            self::InTransit => [self::Delivered, self::Returned, self::Lost, self::Exception],
+            self::Exception => [self::InTransit, self::Returned, self::Lost],
+            self::Delivered, self::Returned, self::Lost => [],
         };
     }
 
@@ -54,5 +59,15 @@ enum ShipmentStatus: string
     public function isReturned(): bool
     {
         return $this === self::Returned;
+    }
+
+    public function isLost(): bool
+    {
+        return $this === self::Lost;
+    }
+
+    public function isException(): bool
+    {
+        return $this === self::Exception;
     }
 }

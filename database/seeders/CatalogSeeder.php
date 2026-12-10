@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Product\Category;
 use App\Models\Product\Product;
+use App\Models\StockMovement;
+use App\Services\StockService;
 use App\Support\ProductImageDisk;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\File;
@@ -45,13 +47,22 @@ class CatalogSeeder extends Seeder
             );
 
             foreach ($sizes as $size => $stock) {
-                $color->variants()->firstOrCreate(
+                $variant = $color->variants()->firstOrCreate(
                     ['size' => (string) $size],
                     [
                         'sku' => strtoupper(Str::slug("Theon Docmart-{$colorName}-{$size}")),
-                        'stock' => $stock,
+                        'stock' => 0,
                     ]
                 );
+
+                if ($variant->wasRecentlyCreated && $stock > 0) {
+                    app(StockService::class)->setInitialStock(
+                        variant: $variant,
+                        stock: $stock,
+                        note: 'Stok awal seeder',
+                        source: StockMovement::SOURCE_SEED,
+                    );
+                }
             }
         }
 

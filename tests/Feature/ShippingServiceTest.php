@@ -329,4 +329,54 @@ class ShippingServiceTest extends TestCase
         $this->assertSame(ShipmentStatus::Returned, $shipment->fresh()->status);
         $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
     }
+
+    public function test_lost_shipment_keeps_order_shipped_and_records_lost_at(): void
+    {
+        $order = $this->makeOrder();
+        $shipment = $this->shipping->createForOrder($order, 'JNE', 'REG', 1200, 11500);
+        $tracking = $shipment->tracking_number;
+
+        $this->shipping->updateTracking($shipment, new TrackingEvent(
+            trackingNumber: $tracking,
+            status: ShipmentStatus::Pickup,
+            description: 'Paket dijemput kurir',
+            occurredAt: now(),
+        ));
+
+        $this->shipping->updateTracking($shipment->fresh(), new TrackingEvent(
+            trackingNumber: $tracking,
+            status: ShipmentStatus::Lost,
+            description: 'Paket hilang',
+            occurredAt: now(),
+        ));
+
+        $this->assertSame(ShipmentStatus::Lost, $shipment->fresh()->status);
+        $this->assertNotNull($shipment->fresh()->lost_at);
+        $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
+    }
+
+    public function test_exception_shipment_keeps_order_shipped_and_records_reason(): void
+    {
+        $order = $this->makeOrder();
+        $shipment = $this->shipping->createForOrder($order, 'JNE', 'REG', 1200, 11500);
+        $tracking = $shipment->tracking_number;
+
+        $this->shipping->updateTracking($shipment, new TrackingEvent(
+            trackingNumber: $tracking,
+            status: ShipmentStatus::Pickup,
+            description: 'Paket dijemput kurir',
+            occurredAt: now(),
+        ));
+
+        $this->shipping->updateTracking($shipment->fresh(), new TrackingEvent(
+            trackingNumber: $tracking,
+            status: ShipmentStatus::Exception,
+            description: 'Alamat tidak ditemukan',
+            occurredAt: now(),
+        ));
+
+        $this->assertSame(ShipmentStatus::Exception, $shipment->fresh()->status);
+        $this->assertSame('Alamat tidak ditemukan', $shipment->fresh()->exception_reason);
+        $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
+    }
 }

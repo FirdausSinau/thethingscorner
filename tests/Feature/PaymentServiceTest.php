@@ -343,6 +343,9 @@ class PaymentServiceTest extends TestCase
 
         $this->assertSame(PaymentStatus::Pending, $payment->fresh()->status);
         $this->assertSame(OrderStatus::MenungguPembayaran, $order->fresh()->status);
+        $this->assertSame('Nominal tidak sesuai', $payment->fresh()->rejection_reason);
+        $this->assertSame($admin->id, $payment->fresh()->rejected_by);
+        $this->assertNotNull($payment->fresh()->rejected_at);
         $this->assertDatabaseHas('integration_logs', [
             'event' => 'payment.manual_rejected',
             'message' => 'Nominal tidak sesuai',

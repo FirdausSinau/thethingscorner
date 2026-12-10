@@ -109,7 +109,7 @@ class FakeShippingProviderTest extends TestCase
 
         (new FakeShippingProvider)->parseTrackingCallback([
             'tracking_number' => 'FAKE-JNE-TTC-001',
-            'status' => 'lost',
+            'status' => 'unknown',
         ]);
     }
 }

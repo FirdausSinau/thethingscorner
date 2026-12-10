@@ -112,6 +112,30 @@ class AutoCompleteOrdersTest extends TestCase
         $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
     }
 
+    public function test_lost_shipment_is_not_completed(): void
+    {
+        $order = $this->makeOrder();
+        $this->makeShipment($order, now()->subDays(8), ShipmentStatus::Lost);
+
+        $this->artisan('orders:auto-complete')
+            ->expectsOutput('0 pesanan diselesaikan otomatis.')
+            ->assertSuccessful();
+
+        $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
+    }
+
+    public function test_exception_shipment_is_not_completed(): void
+    {
+        $order = $this->makeOrder();
+        $this->makeShipment($order, now()->subDays(8), ShipmentStatus::Exception);
+
+        $this->artisan('orders:auto-complete')
+            ->expectsOutput('0 pesanan diselesaikan otomatis.')
+            ->assertSuccessful();
+
+        $this->assertSame(OrderStatus::Dikirim, $order->fresh()->status);
+    }
+
     public function test_order_without_shipment_uses_status_log_date(): void
     {
         $order = $this->makeOrder();

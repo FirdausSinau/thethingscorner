@@ -108,7 +108,7 @@ class ShippingWebhookTest extends TestCase
     {
         $this->postJson(route('webhooks.shipping', ['provider' => 'fake']), [
             'tracking_number' => 'FAKE-JNE-001',
-            'status' => 'LOST',
+            'status' => 'UNKNOWN',
         ])
             ->assertStatus(422)
             ->assertJson(['status' => 'error']);

@@ -11,6 +11,7 @@ use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product\ProductVariant;
+use App\Models\StockMovement;
 use App\Models\StockReservation;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -20,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutService
 {
+    public function __construct(private StockService $stock) {}
+
     public function placeOrder(
         User $user,
         Address $address,
@@ -50,7 +53,7 @@ class CheckoutService
                 throw ValidationException::withMessages(['cart' => 'Keranjang masih kosong.']);
             }
 
-            // 2. Kunci varian (urut id supaya tidak deadlock), relasi dimuat sekaligus
+            // Kunci varian (urut id supaya tidak deadlock), relasi dimuat sekaligus.
             $variants = ProductVariant::query()
                 ->with('color.product')
                 ->whereIn('id', $cartItems->pluck('variant_id')->unique())
@@ -108,6 +111,8 @@ class CheckoutService
             $order = Order::create([
                 'order_code' => $this->makeOrderCode(),
                 'user_id' => $user->id,
+                'customer_email' => $user->email,
+                'customer_phone' => $address->phone,
                 'channel' => OrderChannel::Web,
                 'status' => OrderStatus::MenungguPembayaran,
                 'payment_method' => $paymentMethod,
@@ -149,10 +154,15 @@ class CheckoutService
                     'status' => ReservationStatus::Active,
                 ]);
 
-                $variant->increment('stock_reserved', $line['qty']);
+                $this->stock->reserve(
+                    order: $order,
+                    variant: $variant,
+                    qty: $line['qty'],
+                    source: StockMovement::SOURCE_WEB,
+                    idempotencyKey: "order:{$order->id}:variant:{$variant->id}:reserve",
+                );
             }
 
-            // 6. Kosongkan keranjang
             CartItem::query()->where('user_id', $user->id)->delete();
 
             return $order->load(['items', 'reservations']);
