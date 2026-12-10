@@ -1,5 +1,7 @@
 # Technical Design Fase 1 — The Things Corner
 
+> **Status 10 Desember 2026:** desain ini adalah target awal. Delta untuk stock ledger, guest checkout, refund, LOST/EXCEPTION, Midtrans, Biteship, webhook security, dan PDP ada di [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md).
+
 **Versi:** 0.1  
 **Tanggal:** 6 November 2026  
 **Status:** Draft untuk review  

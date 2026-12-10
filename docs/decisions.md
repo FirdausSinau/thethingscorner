@@ -1,9 +1,9 @@
 # Decision Log — The Things Corner
 
-**Versi:** 0.12  
-**Tanggal:** 16 November 2026  
-**Status:** Draft  
-**Referensi:** RFP v0.3, PRD Fase 1 v0.2
+**Versi:** 0.14  
+**Tanggal:** 10 Desember 2026  
+**Status:** Aktif, direvisi setelah review aplikasi  
+**Referensi:** RFP v0.3, PRD Fase 1 v0.2, `plan-revisi-fase-1-2026-12-10.md`
 
 ---
 
@@ -31,7 +31,7 @@ Aturan:
 |---|---|---|---|---|---|
 | D-01 | Bentuk produk | Toko sederhana, bukan marketplace besar | Confirmed | Arah UI dan scope | Tim + client |
 | D-02 | Role | Pembeli, Admin Biasa, Admin Master | Confirmed | Authorization dan UI | Client |
-| D-03 | Registrasi | Pembeli daftar sendiri; Admin Master dari seeder; Admin Biasa dibuat Admin Master; guest checkout tidak ada | Confirmed | Auth dan route | Tim |
+| D-03 | Registrasi | Pembeli daftar sendiri; Admin Master dari seeder; Admin Biasa dibuat Admin Master; guest checkout diizinkan dengan data diri dan alamat | Confirmed | Auth, route, order, cart, privasi | Tim |
 | D-04 | Keranjang | Persisten, tidak mengunci stok | Confirmed | Cart dan reservasi | Tim |
 | D-05 | Reservasi stok | Saat checkout: 30 menit QRIS/VA, 60 menit transfer | Confirmed | Stok dan scheduler | Tim |
 | D-06 | Payment gateway | Midtrans sebagai default; Xendit alternatif; transfer manual fallback | Assumption | Adapter payment | Client |
@@ -44,8 +44,8 @@ Aturan:
 | D-13 | Alamat | Tabel alamat per user; UI fase 1 satu default | Confirmed | Skema alamat | Tim |
 | D-14 | Media | Local storage + Cloudflare; Cloudinary fase 2 | Confirmed | Storage | Tim |
 | D-15 | Shopee | CSV phase 1; API phase 2 | Confirmed | Import/reconciliation | Client |
-| D-16 | Model stok | Satu pool fisik | Assumption | Skema stok | Client |
-| D-17 | Provider payment final | Midtrans atau Xendit | TBD | Adapter dan akun | Client |
+| D-16 | Model stok | Satu pool fisik + buffer; `stock_available = stock - stock_reserved - stock_buffer` | Confirmed | Skema stok, buffer, laporan | Tim + client |
+| D-17 | Provider payment final | Midtrans untuk Phase 1; Xendit tetap opsi fallback | Confirmed | Adapter dan akun | Client |
 | D-18 | DP final | 50% atau lain | TBD | `dp_amount` | Client |
 | D-19 | Gudang/kurir | Bandung; JNE/J&T/SiCepat | Assumption | Ongkir dan pickup | Client |
 | D-20 | Data client | Belum tersedia; pakai sample data | TBD | Seeding dan UAT | Client |
@@ -64,16 +64,29 @@ Aturan:
 | D-33 | Preorder dan Custom PO | Konsep yang sama. Produk preorder tidak lewat keranjang, pembeli mengajukan lewat form PO | Assumption | Katalog, keranjang, checkout, alur PO, pembayaran DP | Tim |
 | D-34 | Log status pesanan | Tabel `order_status_logs` append-only, mencatat status asal, status tujuan, aktor, dan catatan | Confirmed | Audit dan halaman admin | Tim |
 | D-35 | Integrasi eksternal Sprint 3 | Fake adapter, transfer manual, dan tarif flat dulu; Midtrans/Biteship setelah aplikasi selesai dan sandbox siap | Confirmed | Payment, shipping, testing | Tim |
-| D-36 | Lifecycle pesanan Sprint 3 | Pembatalan pembeli saat menunggu pembayaran atau dipending, konfirmasi terima saat dikirim, auto-selesai 7 hari, refund manual Admin Master | Confirmed | Policy, stok, audit, UI | Tim |
+| D-36 | Lifecycle pesanan Sprint 3 | Pembatalan pembeli saat menunggu pembayaran atau dipending, konfirmasi terima saat dikirim, auto-selesai 7 hari, refund manual Admin Master. Refund setelah `SELESAI` diizinkan dengan bukti dan T&C. `LOST` wajib refund. `RETURNED` mengembalikan stok. | Confirmed | Policy, stok, audit, UI | Tim |
 | D-37 | Cetak resi | PDF admin-only memakai dompdf dan barcode Code128, ukuran 100 x 150 mm, dibuat on-demand | Confirmed | Label, deployment | Tim |
+| D-38 | Buffer stok | Satu pool fisik + buffer; buffer default di config, override per varian | Confirmed | Stok, checkout, Shopee | Tim |
+| D-39 | Stock ledger | `stock_movements` append-only; semua perubahan stok lewat `StockService`; kolom stok hanya cache | Confirmed | Stok, payment, shipping, laporan | Tim |
+| D-40 | Guest checkout | Guest mengisi data diri dan alamat; order tanpa akun; akses order via token atau kode + email | Confirmed | Auth, cart, order, privasi | Tim + client |
+| D-41 | Refund record | Refund disimpan di tabel `refunds`; refund setelah `SELESAI` tidak mengubah order menjadi `DIBATALKAN` | Confirmed | Payment, order, laporan | Tim |
+| D-42 | Shipment exception | Status shipment ditambah `LOST` dan `EXCEPTION`; auto-selesai mengecualikan keduanya | Confirmed | Shipping, order, UI | Tim |
+| D-43 | Webhook security | Signature/token, event ID dedupe, replay protection, rate limit, idempotent handler | Confirmed | Payment, shipping, security | Tim |
+| D-44 | PDP | Client adalah controller; developer menyediakan privacy notice, consent record, akses, audit, retensi sesuai kebijakan client | Confirmed | Privasi, UI, operasi | Client + tim |
+| D-45 | Provider shipping | Biteship untuk Phase 1; fake/flat fallback sampai sandbox siap | Confirmed | Shipping adapter, label, tracking | Client |
+| D-46 | Midtrans | Midtrans untuk Phase 1; signature SHA512 dan event dedupe wajib | Confirmed | Payment adapter, webhook | Client |
+| D-47 | E2E critical path | Payment, shipping, refund, guest checkout, dan stock ledger wajib punya test HTTP/E2E sebelum UAT | Confirmed | Testing, UAT | Tim |
+| D-48 | Eksekusi full-stack | Tidak ada pembagian peran Anand/Hafiez/Firdaus; semua area dikerjakan satu tim implementasi. Branch `rework/phase-1`, commit per phase, push branch per phase, main hanya setelah E2E/UAT | Confirmed | Scope, Git, review | Tim |
 
 ---
 
-## 3. Keputusan yang belum dikunci
+## 3. Keputusan terperinci dan opsi
 
 ### D-16 — Model stok
 
-Pilihan:
+**Status 10 Desember 2026: Confirmed satu pool fisik + buffer (D-38).**
+
+Pilihan lama:
 
 - **A. Satu pool** — stok fisik yang sama untuk web dan Shopee. Default sementara.
 - **B. Terpisah per kanal** — stok Shopee dan web dialokasikan sendiri.
@@ -89,7 +102,9 @@ Default sementara: **A**. Jika client memilih B/C, tambahkan tabel `channel_stoc
 
 ### D-17 — Provider payment
 
-Default sementara: **Midtrans**.
+**Status 10 Desember 2026: Confirmed Midtrans untuk Phase 1 (D-46). Xendit tetap opsi fallback.**
+
+Default: **Midtrans**.
 
 Alasan:
 
@@ -345,7 +360,7 @@ Sprint 3 dikerjakan dengan fake adapter dan fallback manual:
 
 - Payment: `FakePaymentGateway`, transfer manual, dan upload bukti.
 - Shipping: `FakeShippingProvider`, tarif flat, dan resi manual.
-- Midtrans, Xendit, dan Biteship ditunda sampai aplikasi selesai, akun sandbox tersedia, dan UAT siap.
+- Midtrans dan Biteship dipakai Phase 1 setelah akun sandbox tersedia. Xendit tetap opsi fallback. Fake adapter dan fallback manual tetap dipakai sebelum sandbox siap.
 
 Aturan:
 
@@ -369,10 +384,13 @@ Konsekuensi:
 
 - `OrderStatus::allowedNext()` mengikuti alur Hafiez: `DIBAYAR -> DIKEMAS`, `DIKEMAS -> DIKIRIM/DIPENDING`, dan `DIPENDING -> DIKIRIM/DIBATALKAN`.
 - Refund memakai force-cancel Admin Master karena pembatalan normal dari `DIBAYAR`, `DIKEMAS`, atau `DIKIRIM` tidak ada di dropdown.
-- Pembatalan force dari `DIKIRIM` hanya boleh setelah shipment terakhir `RETURNED`.
+- Pembatalan force dari `DIKIRIM` boleh setelah shipment terakhir `RETURNED` atau `LOST`.
 - Tombol pembatalan dan konfirmasi terima dilindungi policy, bukan hanya disembunyikan di Blade.
-- Command auto-selesai memakai penanda sistem dan tidak berjalan untuk shipment `RETURNED`.
-- Refund manual mengubah `PaymentStatus` menjadi `REFUNDED`, membatalkan order, dan mengembalikan stok bila barang belum dikirim.
+- Command auto-selesai memakai penanda sistem dan tidak berjalan untuk shipment `RETURNED`, `LOST`, atau `EXCEPTION`.
+- Refund sebelum kirim membatalkan order dan mengembalikan stok.
+- Refund setelah `SELESAI` memakai `refunds` dan tidak mengubah order menjadi `DIBATALKAN`.
+- Refund `RETURNED` membatalkan order dan mengembalikan stok.
+- Refund `LOST` membatalkan order tanpa mengembalikan stok.
 
 ### D-37 - Cetak resi
 
@@ -383,6 +401,180 @@ Konsekuensi:
 - Barcode memakai Code128 dari nomor resi.
 - Isi label: toko, kurir/layanan, resi, penerima, alamat, origin, berat, jumlah item, nomor order.
 - Jika nomor resi belum ada, cetak ditolak dengan pesan validasi.
+
+### D-38 — Buffer stok
+
+Status: **Confirmed** 10 Desember 2026.
+
+Model stok memakai satu pool fisik dengan buffer.
+
+```text
+stock_available = stock - stock_reserved - stock_buffer
+```
+
+- `stock_buffer` default dari `config('inventory.default_buffer')`.
+- `product_variants.stock_buffer` bisa override per varian.
+- Buffer mencegah oversell saat penjualan Shopee belum diimpor.
+- Shopee CSV tetap menjadi sumber update stok fisik.
+- Jika buffer tidak cukup, client dapat menaikkan buffer atau mempercepat import.
+
+### D-39 — Stock ledger
+
+Status: **Confirmed** 10 Desember 2026.
+
+Semua perubahan stok wajib:
+
+- lewat `StockService`;
+- menulis satu baris `stock_movements`;
+- mencatat `qty_delta`, `stock_before`, `stock_after`, `reserved_before`, `reserved_after`, `source`, `reference`, `actor`, dan `idempotency_key`.
+
+`product_variants.stock` dan `stock_reserved` hanya cache. Sumber kebenaran adalah ledger.
+
+### D-40 — Guest checkout
+
+Status: **Confirmed** 10 Desember 2026.
+
+Guest checkout diizinkan.
+
+- Guest mengisi nama, email, telepon, dan alamat.
+- Order disimpan dengan `user_id` null dan data guest.
+- Guest mendapat akses order lewat token atau kode + email.
+- Guest boleh membuat akun setelah order.
+- Cart guest memakai session.
+- Guest tetap menyetujui privacy notice.
+- Guest checkout memakai rate limit.
+
+### D-41 — Refund record
+
+Status: **Confirmed** 10 Desember 2026.
+
+Refund disimpan di tabel `refunds`, bukan hanya di `integration_logs`.
+
+Tipe refund:
+
+- `before_shipment`: order `DIBATALKAN`, stok kembali.
+- `after_delivery`: order tetap `SELESAI`, stok kembali hanya jika barang returned.
+- `returned`: order `DIBATALKAN`, stok kembali.
+- `lost`: order `DIBATALKAN`, stok tidak kembali.
+
+Refund hanya Admin Master, wajib alasan dan bukti yang cukup. Refund setelah `SELESAI` mengikuti T&C client.
+
+### D-42 — Shipment exception
+
+Status: **Confirmed** 10 Desember 2026.
+
+`ShipmentStatus` ditambah:
+
+- `LOST`;
+- `EXCEPTION`.
+
+`LOST` wajib bisa direfund. `AutoCompleteOrders` tidak boleh menyelesaikan order dengan shipment `RETURNED`, `LOST`, atau `EXCEPTION`.
+
+### D-43 — Webhook security
+
+Status: **Confirmed** 10 Desember 2026.
+
+Webhook Midtrans dan Biteship wajib:
+
+- verifikasi signature/token;
+- memakai raw body;
+- event ID dedupe di `webhook_events`;
+- replay protection;
+- rate limit;
+- idempotent handler;
+- 401 untuk signature salah, 400 untuk payload salah;
+- efek samping di queue;
+- tanpa body/secret penuh di log.
+
+### D-44 — PDP
+
+Status: **Confirmed** 10 Desember 2026.
+
+Client adalah data controller. Developer menyediakan mekanisme teknis:
+
+- privacy notice;
+- consent record;
+- akses admin terbatas;
+- audit;
+- retensi dan anonimisasi;
+- permintaan akses/koreksi/hapus;
+- kontak PDP;
+- dokumentasi breach.
+
+Client menyediakan teks kebijakan, T&C, masa retensi, dan kontak PDP/DPO.
+
+### D-45 — Biteship
+
+Status: **Confirmed** 10 Desember 2026.
+
+Biteship dipakai untuk:
+
+- tarif ongkir;
+- create shipment;
+- resi;
+- tracking;
+- webhook;
+- label.
+
+Fake provider dan tarif flat tetap dipakai sampai sandbox Biteship siap.
+
+### D-46 — Midtrans
+
+Status: **Confirmed** 10 Desember 2026.
+
+Midtrans dipakai untuk QRIS, VA, dan e-wallet.
+
+- Signature: `SHA512(order_id + status_code + gross_amount + server_key)`.
+- Event dedupe wajib.
+- Fake gateway dan transfer manual tetap dipakai sampai sandbox Midtrans siap.
+- Xendit tetap opsi fallback.
+
+### D-47 — E2E critical path
+
+Status: **Confirmed** 10 Desember 2026.
+
+Sebelum UAT, wajib ada test HTTP/E2E untuk:
+
+- checkout akun dan guest;
+- pembayaran Midtrans dan manual;
+- upload/verify/reject bukti;
+- create shipment dan tracking Biteship;
+- refund sebelum kirim, setelah `SELESAI`, `RETURNED`, dan `LOST`;
+- stock ledger;
+- webhook signature, duplicate, replay.
+
+### D-48 — Eksekusi full-stack
+
+Status: **Confirmed** 10 Desember 2026.
+
+Pembagian peran Anand/Hafiez/Firdaus tidak lagi dipakai. Semua area dikerjakan full-stack oleh satu tim implementasi:
+
+- buyer storefront;
+- admin operations;
+- backend core;
+- schema dan migration;
+- payment dan shipping;
+- stock ledger;
+- privacy dan security;
+- test, deploy, dan observability.
+
+Aturan Git:
+
+- branch kerja `rework/phase-1` dari `main`/`firdaus` di `2265295`;
+- commit lokal per phase atau subtask;
+- push branch `rework/phase-1` ke origin di akhir setiap phase sebagai backup;
+- `main` tidak diubah sampai critical path lulus E2E dan UAT;
+- merge ke `main` hanya setelah final;
+- jangan push langsung ke `main`.
+
+Aturan kualitas:
+
+- setiap phase harus lulus `php artisan test`;
+- Pint;
+- `npm run build` bila UI berubah;
+- test HTTP/E2E untuk critical path;
+- tidak ada route/service yang hanya hidup di test;
+- dokumentasi dan handoff diperbarui.
 
 ---
 
@@ -403,7 +595,6 @@ Konsekuensi:
 | In-app chat | Deferred | `wa.me` cukup |
 | Q&A produk | Deferred | `wa.me` cukup |
 | Wishlist | Deferred | Tidak diminta |
-| Guest checkout | Deferred | Wajib login |
 | Shopee API | Deferred | CSV dulu |
 | Retur mandiri | Deferred | Manual via CS |
 | Multi-alamat UI | Deferred | Satu default dulu |
@@ -441,3 +632,5 @@ Konsekuensi:
 | 0.10 | 16 Nov 2026 | Sprint 3 memakai fake adapter dan fallback manual; Midtrans/Biteship ditunda (D-35) |
 | 0.11 | 16 Nov 2026 | Lifecycle pesanan Sprint 3: batas pembatalan, konfirmasi terima, auto-selesai 7 hari, refund manual (D-36) |
 | 0.12 | 16 Nov 2026 | Adopsi alur status Hafiez: `DIPENDING`, `DIBAYAR -> DIKEMAS`, `DIKEMAS -> DIKIRIM/DIPENDING`; refund memakai force-cancel Admin Master; cetak resi admin-only (D-37) |
+| 0.13 | 10 Des 2026 | Review aplikasi: satu pool + buffer (D-38), stock ledger (D-39), guest checkout (D-40), refund record (D-41), LOST/EXCEPTION (D-42), webhook security (D-43), PDP client (D-44), Biteship (D-45), Midtrans (D-46), E2E (D-47) |
+| 0.14 | 10 Des 2026 | Eksekusi full-stack, branch `rework/phase-1`, commit per phase, main hanya setelah E2E/UAT (D-48) |

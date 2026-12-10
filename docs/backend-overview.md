@@ -1,5 +1,7 @@
 # Backend Overview - The Things Corner
 
+> **Status 10 Desember 2026:** dokumen ini menjelaskan alur backend yang direncanakan. Status implementasi terbaru dan urutan critical path ada di [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md). Bagian status di bawah sudah outdated.
+
 **Versi:** 0.1  
 **Tanggal:** 9 November 2026  
 **Untuk:** anggota tim yang ingin memahami atau mengambil bagian backend

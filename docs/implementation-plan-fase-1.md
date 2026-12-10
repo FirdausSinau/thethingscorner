@@ -1,5 +1,7 @@
 # Implementation Plan Fase 1 — The Things Corner
 
+> **Status 10 Desember 2026:** dokumen ini historis. Rencana aktif untuk critical path ada di [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md). Jangan memakai klaim "backend selesai" di dokumen ini tanpa mengecek route, controller, dan test HTTP.
+
 **Versi:** 0.1  
 **Tanggal:** 6 November 2026  
 **Status:** Dikerjakan bertahap  

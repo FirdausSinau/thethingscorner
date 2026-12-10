@@ -1,9 +1,11 @@
 # Work Plan - Domain, Slice, dan Urutan Kerja
 
+> **Status 10 Desember 2026:** pembagian peran Anand/Hafiez/Firdaus tidak lagi dipakai. Semua area dikerjakan full-stack oleh satu tim implementasi. Urutan critical path berubah: stock ledger, payment HTTP, shipping HTTP, guest checkout, refund, dan webhook security dikerjakan sebelum fitur Slice 8-13. Lihat [`../docs/plan-revisi-fase-1-2026-12-10.md`](../docs/plan-revisi-fase-1-2026-12-10.md).
+
 **Versi:** 1.0  
 **Tanggal:** 9 November 2026  
 **Untuk:** Firdaus, Anand, Hafiez  
-**Status:** Aktif
+**Status:** Aktif, direvisi 10 Desember 2026
 
 Dokumen ini menjawab satu hal: siapa mengerjakan bagian apa, dan dalam urutan apa.
 

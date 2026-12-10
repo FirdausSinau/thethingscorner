@@ -1,6 +1,8 @@
 # Dokumentasi Teknis - Thethingscorner
 
-**Update terakhir:** 16 November 2026
+> **Status 10 Desember 2026:** perencanaan direvisi setelah review aplikasi. Baseline aktif ada di [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md). Dokumen PRD, ERD, technical design, dan implementation plan lama masih dipakai sebagai referensi, tetapi delta dan urutan kerja mengikuti baseline baru.
+
+**Update terakhir:** 10 Desember 2026
 
 Folder ini hanya berisi dokumentasi yang berkaitan dengan kode dan produk. Dokumen kerja tim, setup laptop, data request, dan file client ada di [`../project-management/`](../project-management/README.md).
 
@@ -23,7 +25,8 @@ Folder ini hanya berisi dokumentasi yang berkaitan dengan kode dan produk. Dokum
 | [`decisions.md`](decisions.md) | 0.12 | Decision log dan asumsi sementara |
 | [`design-system.md`](design-system.md) | 0.1 | Token warna, tipografi, komponen, aksesibilitas |
 | [`wireframes.md`](wireframes.md) | 0.1 | Wireframe pembeli dan admin |
-| [`implementation-plan-fase-1.md`](implementation-plan-fase-1.md) | 0.1 | Rencana per slice, test, commit, deployment |
+| [`implementation-plan-fase-1.md`](implementation-plan-fase-1.md) | 0.1 | Rencana per slice, test, commit, deployment (historis) |
+| [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md) | 1.0 | Baseline aktif: stock ledger, payment, shipping, guest checkout, refund, webhook, PDP |
 | [`data/README.md`](data/README.md) | 0.1 | Penjelasan sample dataset dan urutan import |
 | [`data/*.csv`](data/) | 0.1 | Data dummy dan template CSV |
 
@@ -57,5 +60,6 @@ Dokumen kerja tim:
 - Provider Fase 1: Midtrans/Xendit, Biteship, `wa.me`, local storage + Cloudflare.
 - Provider Fase 2: Shopee API, WA API, Google Maps, analytics, Cloudinary, Sentry, PDF, CAPTCHA.
 - Sample data masih dummy; data asli client menyusul.
-- Implementasi: Slice 1 auth/role selesai. Slice 2 katalog dan admin produk selesai. Slice 3 cart dan Slice 4 checkout selesai, termasuk admin order dan buyer order history. Backend Sprint 3 (Slice 5-7) selesai untuk bagian Firdaus: kontrak, schema `payments`/`shipments`/`integration_logs`, enum, model, fake adapter, `PaymentService`, `ShippingService`, policy, scheduler, auto-selesai, dan refund service. Halaman pembeli dikerjakan Anand dan halaman admin dikerjakan Hafiez. Total 214 test backend lulus.
+- Implementasi: Slice 1 auth/role selesai. Slice 2 katalog dan admin produk selesai. Slice 3 cart dan Slice 4 checkout selesai, termasuk admin order dan buyer order history. Backend Sprint 3 (Slice 5-7) baru berupa service prototype: `PaymentService` dan `ShippingService` belum tersambung ke route/controller/UI. Halaman pembeli dan admin belum end-to-end. Total 214 test backend lulus.
+- Per 10 Desember 2026: critical path belum siap UAT. Lihat [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md) untuk urutan perbaikan payment, shipping, stock ledger, guest checkout, refund, webhook security, dan PDP.
 

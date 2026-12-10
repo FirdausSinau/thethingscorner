@@ -1,9 +1,9 @@
 # PRD Fase 1 — Website Toko & Manajemen Stok The Things Corner
 
-**Versi:** 0.2  
-**Tanggal:** 6 November 2026  
-**Status:** Draft setelah review fitur  
-**Referensi:** RFP v0.3, Form Deskripsi Topik dan Kebutuhan Awal Proyek  
+**Versi:** 0.3  
+**Tanggal:** 10 Desember 2026  
+**Status:** Revisi setelah review aplikasi  
+**Referensi:** RFP v0.3, Form Deskripsi Topik dan Kebutuhan Awal Proyek, `plan-revisi-fase-1-2026-12-10.md`  
 **Produk:** Website toko, custom PO, stok, dan rekonsiliasi Shopee
 
 ---
@@ -40,6 +40,19 @@ Prinsip produk:
 | Review terkumpul | ≥ 10% pesanan selesai |
 | Waktu admin untuk rekap | Turun minimal 50% |
 
+### 1.3 Perubahan 10 Desember 2026
+
+| Area | Sebelum | Sesudah |
+|---|---|---|
+| Guest checkout | Ditunda, wajib login | Diizinkan; guest mengisi data diri dan alamat |
+| Refund | Hanya sebelum/setelah kirim dengan RETURNED | Boleh sebelum kirim, setelah `SELESAI`, `RETURNED`, dan `LOST` dengan bukti/T&C |
+| Payment provider | Midtrans atau Xendit | Midtrans Phase 1, Xendit fallback |
+| Shipping provider | Biteship | Biteship Phase 1, fake/flat sampai sandbox |
+| Stok | Satu pool | Satu pool + buffer + `stock_movements` |
+| Shipment exception | RETURNED | Tambah `LOST` dan `EXCEPTION` |
+| Webhook | Idempotent | Wajib signature, event ID dedupe, replay protection, rate limit |
+| PDP | Belum diatur | Client controller; aplikasi menyediakan privacy notice, consent, audit, retensi |
+
 ---
 
 ## 2. Ruang Lingkup
@@ -48,18 +61,18 @@ Prinsip produk:
 
 | Area | Fitur |
 |---|---|
-| Akun | Registrasi pembeli, login/logout, Admin Master, Admin Biasa, Pembeli |
+| Akun | Registrasi pembeli, login/logout, guest checkout, Admin Master, Admin Biasa, Pembeli |
 | Katalog | Produk, varian ukuran/warna, foto, harga, stok tersedia, pencarian, filter |
-| Keranjang | Persisten, tidak mengunci stok |
-| Checkout | Alamat, kurir, ongkir, reservasi stok saat checkout |
-| Pembayaran | QRIS/VA/e-wallet via payment gateway; transfer manual fallback |
+| Keranjang | Persisten untuk akun dan session untuk guest, tidak mengunci stok |
+| Checkout | Alamat, kurir, ongkir, reservasi stok, akun atau guest |
+| Pembayaran | QRIS/VA/e-wallet via Midtrans; transfer manual fallback |
 | Pengiriman | Biteship: ongkir, pickup, label, tracking teks; resi manual fallback |
-| Pesanan | Status, tracking, pembatalan sesuai aturan |
+| Pesanan | Status, tracking, pembatalan, refund sebelum kirim/setelah sampai/LOST |
 | Custom PO | Pengajuan, penawaran, DP, produksi, pelunasan, pengiriman |
 | Review | Rating, komentar, foto, balas review, moderasi dasar |
 | Retur | Manual melalui CS/`wa.me` |
 | Admin | Produk, konten, harga, stok, pesanan, PO, review, akun admin |
-| Stok | Kartu stok, mutasi, penyesuaian, reservasi saat checkout |
+| Stok | Satu pool + buffer, kartu stok, mutasi append-only, penyesuaian, reservasi saat checkout |
 | Shopee | Import/export CSV dan laporan harian |
 | Laporan | Penjualan, kartu stok, PO, rekonsiliasi, export Excel/CSV |
 | Notifikasi | Pusat notifikasi web, email opsional, tombol `wa.me` |
@@ -198,6 +211,10 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 | FR-25 | Admin Master dapat refund | Pendukung | Manual/gateway |
 | FR-26 | Sistem menyimpan sumber Shopee: manual/CSV/API | Wajib | Mencegah duplikasi |
 | FR-27 | UI responsif, aksesibel, dan sederhana | Wajib | Tidak perlu animasi kompleks |
+| FR-28 | Guest checkout dengan data diri dan alamat | Wajib | Order tanpa akun; akses via token atau kode + email |
+| FR-29 | Refund sebelum kirim, setelah `SELESAI`, `RETURNED`, dan `LOST` | Wajib | Bukti dan T&C; refund record |
+| FR-30 | Stock ledger `stock_movements` dan buffer stok | Wajib | Semua perubahan stok lewat `StockService` |
+| FR-31 | Webhook signature, event ID dedupe, replay protection, rate limit | Wajib | Midtrans dan Biteship |
 
 ---
 
@@ -217,8 +234,12 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 | BR-10 | Jika pihak ketiga gagal, transaksi tidak dianggap selesai; fallback manual | Mencegah status palsu |
 | BR-11 | Review hanya untuk order item selesai, maksimal 30 hari, satu review per order item; toko boleh membalas satu kali | Mencegah review palsu |
 | BR-12 | Retur/komplain manual melalui CS/`wa.me`; tidak ada refund otomatis | Menjaga scope |
-| BR-13 | Pembeli wajib login untuk checkout, PO, dan review | Akun dan riwayat |
-| BR-14 | Model stok (satu pool/terpisah/alokasi) masih menunggu keputusan client | Memengaruhi perhitungan |
+| BR-13 | Checkout bisa sebagai akun atau guest; PO dan review wajib login | Guest tetap dilayani, fitur akun tetap aman |
+| BR-14 | Model stok memakai satu pool fisik + buffer; `stock_available = stock - stock_reserved - stock_buffer` | Mencegah oversell | 
+| BR-15 | Guest checkout wajib menyimpan data diri, alamat, consent, dan akses order yang aman | Guest tetap dapat dilayani |
+| BR-16 | Refund setelah `SELESAI` wajib bukti dan T&C; `LOST` wajib refund; `RETURNED` mengembalikan stok | Melindungi pembeli dan toko |
+| BR-17 | Semua perubahan stok wajib menulis `stock_movements` append-only | Audit dan rekonsiliasi |
+| BR-18 | Webhook wajib signature dan event ID unik; callback duplikat tidak boleh mengubah stok dua kali | Keamanan dan idempotensi |
 
 ---
 
@@ -235,11 +256,11 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 | stock_reservations | order_id, variant_id, qty, expires_at, status | aktif saat checkout; index expires_at |
 | product_variants | product_id, sku, size, color, price, stock_on_hand, stock_reserved | unique sku |
 | stock_movements | variant_id, type, source, reference_type, reference_id, qty, stock_before, stock_after, note, actor_id | immutable log |
-| cart_items | user_id, variant_id, qty | keranjang persisten |
-| orders | user_id, address_id, channel, status, subtotal, shipping_cost, discount, total, paid_at, completed_at | hasMany items |
+| cart_items | user_id nullable, session_id nullable, variant_id, qty | keranjang akun atau guest |
+| orders | user_id nullable, guest_name, guest_email, guest_phone, guest_access_token_hash, channel, status, subtotal, shipping_cost, total, paid_at, completed_at | hasMany items; guest order |
 | order_status_logs | order_id, from_status, to_status, actor_id, note | append-only |
 | order_items | order_id, variant_id, product_name, sku, qty, price, subtotal | snapshot harga |
-| payments | order_id, provider, method, external_id, amount, status, proof_path, paid_at, verified_by | unique external_id |
+| payments | order_id, provider, method, external_id, amount, status, proof_path, rejection_reason, paid_at, verified_by, refunded_at | unique external_id |
 | shipments | order_id, courier, service, tracking_number, cost, status, shipped_at, delivered_at | belongsTo order |
 | custom_pos | user_id, specification, reference_images, price, dp_amount, dp_paid_at, status, deadline | hasMany status logs |
 | po_status_logs | custom_po_id, from_status, to_status, actor_id, note, created_at | immutable |
@@ -248,6 +269,9 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 | notifications | user_id, type, title, body, read_at | pusat notifikasi |
 | shopee_imports | filename, source, rows_total, rows_imported, rows_failed, imported_by | audit |
 | integration_logs | provider, event, external_id, status, request_summary, response_summary | tanpa secret |
+| refunds | order_id, payment_id, type, amount, reason, evidence_path, status, requested_by, reviewed_by, processed_at | refund record |
+| webhook_events | provider, event_id, type, payload_hash, status, processed_at | unique provider + event_id |
+| privacy_consents | user_id, guest_email, type, version, accepted_at, ip, user_agent | consent record |
 | settings | key, value, type, group | payment/shipping/store |
 
 **Catatan:** `stock_on_hand` dan `stock_reserved` disimpan untuk performa, tetapi semua perubahan tetap lewat service dan mutasi.
@@ -258,8 +282,8 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 
 | Aspek | Requirement |
 |---|---|
-| Keamanan | CSRF, validasi upload, password hash, rate limit login, policy server-side, OWASP |
-| Privasi | Pembeli hanya lihat data sendiri; bukti transfer dan referensi PO private |
+| Keamanan | CSRF, validasi upload, password hash, rate limit login, policy server-side, OWASP, webhook signature, event dedupe, replay protection |
+| Privasi | Pembeli hanya lihat data sendiri; bukti transfer dan referensi PO private; privacy notice, consent record, retention, dan rights request sesuai kebijakan client |
 | Performa | Katalog < 2 detik; gambar dioptimasi; pagination |
 | Aksesibilitas | Label form, focus ring, kontras, aria-invalid, keyboard navigation |
 | Responsif | 360px, 768px, 1280px |
@@ -291,6 +315,10 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 - Queue untuk retry; timeout.
 - Jika provider gagal, jangan gagalkan checkout; gunakan fallback.
 - Uji sandbox sebelum production.
+- Midtrans Phase 1: signature `SHA512(order_id + status_code + gross_amount + server_key)`.
+- Biteship Phase 1: signature header key/secret dan mapping `LOST`/`EXCEPTION`.
+- Guest checkout tetap menampilkan privacy notice dan mencatat consent.
+- Refund setelah `SELESAI` dan `LOST` memakai `refunds`, bukan hanya integration log.
 
 ### 9.2 Ditunda
 
@@ -311,10 +339,12 @@ Fase 1 adalah baseline. Jika client serius, dokumen usaha lengkap, provider siap
 - Home/landing.
 - Katalog dan pencarian.
 - Detail produk dan varian.
-- Keranjang.
-- Checkout dan alamat.
+- Keranjang akun dan guest.
+- Checkout dan alamat untuk akun atau guest.
 - Pembayaran (QRIS/VA/transfer).
+- Upload bukti transfer dan status verifikasi.
 - Status pesanan dan tracking teks.
+- Ajukan refund dan lihat status refund.
 - Akun: profil, alamat, pesanan, PO, notifikasi.
 - Form custom PO.
 - Detail PO dan status.
@@ -367,7 +397,11 @@ Setiap daftar/form harus punya state: loading, empty, error, success, disabled, 
 | AC-19 | Kartu stok dan laporan harian | Angka cocok; export bisa dibuka |
 | AC-20 | Webhook palsu/gagal | Ditolak; status tidak berubah |
 | AC-21 | Retur/komplain | Diarahkan ke CS/`wa.me`; tidak ada refund otomatis |
-| AC-22 | Guest checkout | Ditolak; wajib login |
+| AC-22 | Guest checkout | Diterima; data diri, alamat, consent, dan akses order disimpan |
+| AC-23 | Guest melacak order | Kode + email atau token valid; data orang lain ditolak |
+| AC-24 | Refund setelah `SELESAI` | Refund record dibuat; payment `REFUNDED`; order tetap `SELESAI` |
+| AC-25 | Refund `LOST` | Refund wajib bisa; stok tidak kembali |
+| AC-26 | Webhook signature salah | Ditolak 401; tidak ada perubahan status |
 
 ---
 
@@ -389,7 +423,6 @@ Setiap daftar/form harus punya state: loading, empty, error, success, disabled, 
 - Retur mandiri/refund otomatis.
 - Multi-gudang, BOM, akuntansi.
 - Wishlist, Q&A, live chat.
-- Guest checkout.
 - Migrasi otomatis 164 produk Shopee.
 
 ---
@@ -398,11 +431,14 @@ Setiap daftar/form harus punya state: loading, empty, error, success, disabled, 
 
 | Topik | Asumsi sementara | Perlu keputusan |
 |---|---|---|
-| Model stok | Satu pool fisik | Client |
-| Payment gateway | Midtrans, fallback transfer | Client |
+| Model stok | Satu pool fisik + buffer | Tim + client |
+| Payment gateway | Midtrans Phase 1; Xendit fallback | Client |
 | DP PO | 50% | Client |
 | Review | 30 hari, satu per order item, boleh balas | Client |
-| Shipping | Biteship; fallback flat | Client |
+| Shipping | Biteship Phase 1; fallback flat | Client |
+| Guest checkout | Diizinkan dengan data diri dan alamat | Client |
+| Refund | Setelah `SELESAI` dan `LOST` boleh dengan bukti/T&C | Client |
+| PDP | Client controller; aplikasi menyediakan mekanisme teknis | Client |
 | WA | `wa.me`; WA API fase 2 | Client |
 | Stock opname | Manual oleh Admin Biasa, final Admin Master | Client |
 | Data produk | Import CSV + foto | Client |
@@ -448,3 +484,4 @@ Setiap daftar/form harus punya state: loading, empty, error, success, disabled, 
 |---|---|---|
 | 0.1 | 6 Nov 2026 | Draft awal berdasarkan RFP v0.2 |
 | 0.2 | 6 Nov 2026 | Keranjang persisten; reservasi saat checkout; WA API, Google Maps, Cloudinary, Sentry, PDF, CAPTCHA ditunda; review reply dan retur manual ditambahkan |
+| 0.3 | 10 Des 2026 | Guest checkout, refund setelah SELESAI/LOST, Midtrans, Biteship, satu pool + buffer, stock ledger, webhook signature, PDP client |

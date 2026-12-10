@@ -1,5 +1,7 @@
 # ERD Fase 1 — The Things Corner
 
+> **Status 10 Desember 2026:** ERD ini belum memuat delta `stock_movements`, `refunds`, guest order, `webhook_events`, `privacy_consents`, buffer stok, dan `LOST`/`EXCEPTION`. Delta schema ada di [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md).
+
 **Versi:** 0.6  
 **Tanggal:** 16 November 2026  
 **Status:** Draft, schema katalog mengikuti implementasi; payments dan shipments mengikuti Sprint 3  
