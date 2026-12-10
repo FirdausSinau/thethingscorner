@@ -1,6 +1,6 @@
 # Decision Log — The Things Corner
 
-**Versi:** 0.14  
+**Versi:** 0.15  
 **Tanggal:** 10 Desember 2026  
 **Status:** Aktif, direvisi setelah review aplikasi  
 **Referensi:** RFP v0.3, PRD Fase 1 v0.2, `plan-revisi-fase-1-2026-12-10.md`
@@ -77,6 +77,10 @@ Aturan:
 | D-46 | Midtrans | Midtrans untuk Phase 1; signature SHA512 dan event dedupe wajib | Confirmed | Payment adapter, webhook | Client |
 | D-47 | E2E critical path | Payment, shipping, refund, guest checkout, dan stock ledger wajib punya test HTTP/E2E sebelum UAT | Confirmed | Testing, UAT | Tim |
 | D-48 | Eksekusi full-stack | Tidak ada pembagian peran Anand/Hafiez/Firdaus; semua area dikerjakan satu tim implementasi. Branch `rework/phase-1`, commit per phase, push branch per phase, main hanya setelah E2E/UAT | Confirmed | Scope, Git, review | Tim |
+| D-49 | Batal pesanan pembeli | Pembeli bisa membatalkan `MENUNGGU_PEMBAYARAN` dan `DIBAYAR`; setelah `DIKEMAS` tidak bisa | Confirmed | Policy, UI, refund queue | Tim |
+| D-50 | Batal setelah bayar | Pesanan langsung `DIBATALKAN`, stok kembali, refund `before_shipment` masuk antrean Admin Master; payment tetap `PAID` sampai disetujui | Confirmed | Stok, payment, refund | Tim |
+| D-51 | Refund request pembeli | Request disimpan di `refunds` status `requested`; Admin Master approve/reject; approve memakai aturan refund yang ada | Confirmed | Refund, notifikasi, admin UI | Tim |
+| D-52 | Notifikasi pembeli | Notifikasi database hanya untuk pembeli berakun; guest melihat status di halaman pesanan | Confirmed | Notifikasi, UI | Tim |
 
 ---
 
@@ -576,6 +580,41 @@ Aturan kualitas:
 - tidak ada route/service yang hanya hidup di test;
 - dokumentasi dan handoff diperbarui.
 
+### D-49 - Batal pesanan pembeli
+
+Status: **Confirmed** 10 Desember 2026.
+
+Pembeli bisa membatalkan pesanan pada status:
+
+- `MENUNGGU_PEMBAYARAN`;
+- `DIBAYAR`.
+
+Pembeli tidak bisa membatalkan sendiri setelah `DIKEMAS`, `DIPENDING`, `DIKIRIM`, atau `SELESAI`.
+
+### D-50 - Batal setelah bayar
+
+Status: **Confirmed** 10 Desember 2026.
+
+Pembatalan pada status `DIBAYAR`:
+
+- pesanan langsung menjadi `DIBATALKAN`;
+- stok langsung dikembalikan;
+- refund `before_shipment` dibuat dengan status `requested`;
+- payment tetap `PAID` sampai Admin Master menyetujui refund;
+- approve refund hanya menandai payment `REFUNDED` dan refund `processed`, tanpa mengembalikan stok dua kali.
+
+### D-51 - Refund request pembeli
+
+Status: **Confirmed** 10 Desember 2026.
+
+Refund dari pembeli disimpan di `refunds` dengan status `requested`. Payment, order, dan stok tidak berubah sampai Admin Master menyetujui. Approve memakai aturan refund yang sudah ada; reject menyimpan alasan dan tidak mengubah payment.
+
+### D-52 - Notifikasi pembeli
+
+Status: **Confirmed** 10 Desember 2026.
+
+Notifikasi database hanya untuk pembeli berakun. Guest melihat status di halaman pesanan. Notifikasi dibuat saat status pesanan berubah dan saat refund disetujui/ditolak.
+
 ---
 
 ## 4. Fitur yang ditunda
@@ -634,3 +673,4 @@ Aturan kualitas:
 | 0.12 | 16 Nov 2026 | Adopsi alur status Hafiez: `DIPENDING`, `DIBAYAR -> DIKEMAS`, `DIKEMAS -> DIKIRIM/DIPENDING`; refund memakai force-cancel Admin Master; cetak resi admin-only (D-37) |
 | 0.13 | 10 Des 2026 | Review aplikasi: satu pool + buffer (D-38), stock ledger (D-39), guest checkout (D-40), refund record (D-41), LOST/EXCEPTION (D-42), webhook security (D-43), PDP client (D-44), Biteship (D-45), Midtrans (D-46), E2E (D-47) |
 | 0.14 | 10 Des 2026 | Eksekusi full-stack, branch `rework/phase-1`, commit per phase, main hanya setelah E2E/UAT (D-48) |
+| 0.15 | 10 Des 2026 | Aksi pembeli: batal sampai `DIBAYAR`, refund request, approve Admin Master, notifikasi database (D-49..D-52) |
