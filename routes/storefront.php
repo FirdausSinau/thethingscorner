@@ -11,6 +11,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PrivacyRequestController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\RefundRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
@@ -58,6 +59,10 @@ Route::post('/pesanan/{order:order_code}/batal', [BuyerOrderActionController::cl
     ->name('orders.cancel');
 Route::post('/pesanan/{order:order_code}/terima', [BuyerOrderActionController::class, 'confirm'])
     ->name('orders.confirm');
+Route::get('/pesanan/{order:order_code}/refund', [RefundRequestController::class, 'create'])
+    ->name('orders.refund.create');
+Route::post('/pesanan/{order:order_code}/refund', [RefundRequestController::class, 'store'])
+    ->name('orders.refund.store');
 
 Route::get('/lacak-pesanan', [GuestOrderController::class, 'lookupForm'])
     ->name('guest.orders.lookup');

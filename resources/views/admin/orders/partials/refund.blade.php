@@ -2,6 +2,7 @@
     $payment = $order->latestPayment;
     $shipmentStatus = $order->latestShipment?->status;
     $processed = $order->refunds->where('status', \App\Models\Refund::STATUS_PROCESSED);
+    $requested = $order->refunds->where('status', \App\Models\Refund::STATUS_REQUESTED);
     $refunded = $processed->sum('amount');
     $refundable = max(0, (int) ($payment?->amount ?? 0) - $refunded);
 
@@ -26,11 +27,56 @@
     $canRefund = auth()->user()->isAdminMaster()
         && $payment?->status === \App\Enums\PaymentStatus::Paid
         && $refundable > 0
-        && $types !== [];
+        && $types !== []
+        && $requested->isEmpty();
 @endphp
 
 <section class="mt-6 rounded-2xl border border-border bg-surface p-5">
     <h2 class="font-display text-xl text-primary-dark">Refund</h2>
+
+    @if ($requested->isNotEmpty())
+        <div class="mt-4 space-y-3">
+            @foreach ($requested as $refund)
+                <div class="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <p class="font-semibold">{{ $refund->typeLabel() }} · menunggu persetujuan</p>
+                            <p class="text-xs text-muted">{{ $refund->created_at->format('d/m/Y H:i') }}</p>
+                        </div>
+                        <p class="font-semibold">Rp {{ number_format($refund->amount, 0, ',', '.') }}</p>
+                    </div>
+                    <p class="mt-2 text-muted">{{ $refund->reason }}</p>
+                    @if ($refund->evidence_path)
+                        <a href="{{ route('admin.orders.refund.evidence', [$order, $refund]) }}"
+                           class="mt-2 inline-flex text-xs font-semibold text-primary underline">
+                            Lihat bukti refund
+                        </a>
+                    @endif
+
+                    @if (auth()->user()->isAdminMaster())
+                        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                            <form method="POST" action="{{ route('admin.orders.refund.approve', [$order, $refund]) }}" class="space-y-2">
+                                @csrf
+                                <input name="notes" maxlength="1000" placeholder="Catatan persetujuan"
+                                       class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                                <button type="submit" class="min-h-10 rounded-lg bg-success px-4 py-2 text-sm font-semibold text-white">
+                                    Setujui refund
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ route('admin.orders.refund.reject', [$order, $refund]) }}" class="space-y-2">
+                                @csrf
+                                <input name="notes" required maxlength="1000" placeholder="Alasan penolakan"
+                                       class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                                <button type="submit" class="min-h-10 rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white">
+                                    Tolak refund
+                                </button>
+                            </form>
+                        </div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
 
     @if ($order->refunds->isEmpty())
         <p class="mt-2 text-sm text-muted">Belum ada refund untuk pesanan ini.</p>

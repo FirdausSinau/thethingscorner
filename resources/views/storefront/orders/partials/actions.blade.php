@@ -2,6 +2,14 @@
     $isAdmin = auth()->check() && auth()->user()->can('manage-orders');
     $canCancel = ! $isAdmin && in_array($order->status, [\App\Enums\OrderStatus::MenungguPembayaran, \App\Enums\OrderStatus::Dibayar], true);
     $canConfirm = ! $isAdmin && $order->status === \App\Enums\OrderStatus::Dikirim;
+    $shipmentStatus = $order->latestShipment?->status;
+    $canRefund = ! $isAdmin
+        && $order->latestPayment?->status === \App\Enums\PaymentStatus::Paid
+        && $order->refunds->isEmpty()
+        && (
+            in_array($order->status, [\App\Enums\OrderStatus::Dibayar, \App\Enums\OrderStatus::Dikemas, \App\Enums\OrderStatus::Dipending, \App\Enums\OrderStatus::Selesai], true)
+            || in_array($shipmentStatus, [\App\Enums\ShipmentStatus::Returned, \App\Enums\ShipmentStatus::Lost], true)
+        );
     $token = (string) request('token', '');
 
     $actionUrl = function (string $name) use ($order, $token): string {
@@ -43,6 +51,13 @@
                     Pesanan diterima
                 </button>
             </form>
+        @endif
+
+        @if ($canRefund)
+            <a href="{{ $actionUrl('orders.refund.create') }}"
+               class="inline-flex min-h-11 items-center rounded-xl border border-border bg-surface px-5 py-2.5 text-sm font-semibold text-primary-dark transition hover:border-primary/30">
+                Ajukan refund
+            </a>
         @endif
     </div>
 @endif

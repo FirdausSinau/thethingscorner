@@ -126,6 +126,32 @@ class OrderController extends Controller
         );
     }
 
+    public function approveRefund(Request $request, Order $order, Refund $refund, RefundService $refunds): RedirectResponse
+    {
+        abort_unless($refund->order_id === $order->id, 404);
+
+        $data = $request->validate([
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $refunds->approve($refund, $request->user(), $data['notes'] ?? null);
+
+        return back()->with('status', 'Refund disetujui dan diproses.');
+    }
+
+    public function rejectRefund(Request $request, Order $order, Refund $refund, RefundService $refunds): RedirectResponse
+    {
+        abort_unless($refund->order_id === $order->id, 404);
+
+        $data = $request->validate([
+            'notes' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $refunds->reject($refund, $request->user(), $data['notes']);
+
+        return back()->with('status', 'Pengajuan refund ditolak.');
+    }
+
     public function updateStatus(Request $request, Order $order, OrderStatusService $service): RedirectResponse
     {
         $data = $request->validate([

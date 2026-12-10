@@ -42,6 +42,8 @@ Route::middleware(['auth', 'role:admin,admin_master', 'audit.admin'])
         Route::patch('orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.status');
         Route::post('orders/{order}/refund', [AdminOrderController::class, 'refund'])->name('orders.refund');
         Route::get('orders/{order}/refund/{refund}/evidence', [AdminOrderController::class, 'refundEvidence'])->name('orders.refund.evidence');
+        Route::post('orders/{order}/refund/{refund}/approve', [AdminOrderController::class, 'approveRefund'])->name('orders.refund.approve');
+        Route::post('orders/{order}/refund/{refund}/reject', [AdminOrderController::class, 'rejectRefund'])->name('orders.refund.reject');
 
         Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
         Route::get('payments/{payment}', [AdminPaymentController::class, 'show'])->name('payments.show');
