@@ -141,9 +141,9 @@
                 <div>
                     <label for="refund_amount" class="block text-xs font-medium text-muted">Nominal</label>
                     <input id="refund_amount" name="amount" type="number" min="1" max="{{ $refundable }}"
-                           value="{{ old('amount', $refundable) }}" required
-                           class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm">
-                    <p class="mt-1 text-xs text-muted">Maksimal Rp {{ number_format($refundable, 0, ',', '.') }}.</p>
+                           value="{{ old('amount', $refundable) }}" readonly required
+                           class="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+                    <p class="mt-1 text-xs text-muted">Refund Fase 1 penuh; nominal mengikuti sisa pembayaran.</p>
                 </div>
             </div>
 
