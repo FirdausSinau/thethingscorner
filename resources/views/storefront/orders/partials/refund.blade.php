@@ -16,6 +16,11 @@
                         </div>
                     </div>
                     <p class="mt-2 text-muted">{{ $refund->reason }}</p>
+                    @if ($refund->notes)
+                        <p class="mt-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs text-muted">
+                            Catatan admin: {{ $refund->notes }}
+                        </p>
+                    @endif
                 </div>
             @endforeach
         </div>

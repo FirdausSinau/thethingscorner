@@ -3,6 +3,7 @@
     $shipmentStatus = $order->latestShipment?->status;
     $processed = $order->refunds->where('status', \App\Models\Refund::STATUS_PROCESSED);
     $requested = $order->refunds->where('status', \App\Models\Refund::STATUS_REQUESTED);
+    $displayRefunds = $order->refunds->where('status', '!=', \App\Models\Refund::STATUS_REQUESTED);
     $refunded = $processed->sum('amount');
     $refundable = max(0, (int) ($payment?->amount ?? 0) - $refunded);
 
@@ -78,11 +79,11 @@
         </div>
     @endif
 
-    @if ($order->refunds->isEmpty())
+    @if ($displayRefunds->isEmpty())
         <p class="mt-2 text-sm text-muted">Belum ada refund untuk pesanan ini.</p>
     @else
         <div class="mt-4 space-y-3">
-            @foreach ($order->refunds as $refund)
+            @foreach ($displayRefunds as $refund)
                 <div class="rounded-xl border border-border bg-bg px-4 py-3 text-sm">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>

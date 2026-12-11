@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\CartController;
 use App\Http\Controllers\BuyerOrderActionController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DashboardController;
@@ -60,12 +60,15 @@ Route::post('/pesanan/{order:order_code}/pembayaran/simulasi', [PaymentControlle
     ->name('orders.payment.simulate');
 
 Route::post('/pesanan/{order:order_code}/batal', [BuyerOrderActionController::class, 'cancel'])
+    ->middleware('throttle:10,1')
     ->name('orders.cancel');
 Route::post('/pesanan/{order:order_code}/terima', [BuyerOrderActionController::class, 'confirm'])
+    ->middleware('throttle:10,1')
     ->name('orders.confirm');
 Route::get('/pesanan/{order:order_code}/refund', [RefundRequestController::class, 'create'])
     ->name('orders.refund.create');
 Route::post('/pesanan/{order:order_code}/refund', [RefundRequestController::class, 'store'])
+    ->middleware('throttle:10,1')
     ->name('orders.refund.store');
 
 Route::get('/lacak-pesanan', [GuestOrderController::class, 'lookupForm'])

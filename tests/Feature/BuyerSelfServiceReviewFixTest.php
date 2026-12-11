@@ -145,6 +145,7 @@ class BuyerSelfServiceReviewFixTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Pertama',
+            termsAccepted: true,
         );
 
         app(RefundService::class)->reject($first, $this->master(), 'Bukti kurang');
@@ -231,6 +232,7 @@ class BuyerSelfServiceReviewFixTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Pertama',
+            termsAccepted: true,
         );
 
         $this->actingAs($this->buyer)
@@ -276,6 +278,7 @@ class BuyerSelfServiceReviewFixTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Menunggu review',
+            termsAccepted: true,
         );
 
         $this->actingAs($this->master())
@@ -332,6 +335,7 @@ class BuyerSelfServiceReviewFixTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Menunggu review',
+            termsAccepted: true,
         );
 
         $this->actingAs($this->buyer)

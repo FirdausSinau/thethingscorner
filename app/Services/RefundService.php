@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ShipmentStatus;
+use App\Models\IntegrationLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Refund;
@@ -131,16 +132,13 @@ class RefundService
                     'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
                 ]);
 
-                $payment->update([
-                    'status' => PaymentStatus::Refunded,
-                    'verified_by' => $payment->verified_by ?? $admin->id,
-                    'refunded_at' => now(),
-                    'refunded_by' => $admin->id,
-                ]);
-
-                $this->applyOrderState($lockedOrder, $type, $admin, $reason);
-
-                $this->notifyRefund($lockedOrder, $refund);
+                $this->finalizeRefund(
+                    refund: $refund,
+                    order: $lockedOrder,
+                    payment: $payment,
+                    admin: $admin,
+                    event: 'refund.processed',
+                );
 
                 return $refund;
             }, 3);
@@ -225,8 +223,7 @@ class RefundService
             $this->fail('Alasan refund wajib diisi.');
         }
 
-        if (in_array($type, [Refund::TYPE_AFTER_DELIVERY, Refund::TYPE_RETURNED, Refund::TYPE_LOST], true)
-            && ! $termsAccepted) {
+        if (! $termsAccepted) {
             $this->fail('Persetujuan T&C refund wajib dicentang.');
         }
 
@@ -338,25 +335,15 @@ class RefundService
                 );
             }
 
-            $payment->update([
-                'status' => PaymentStatus::Refunded,
-                'verified_by' => $payment->verified_by ?? $admin->id,
-                'refunded_at' => now(),
-                'refunded_by' => $admin->id,
-            ]);
-
-            if (! $isCancellation) {
-                $this->applyOrderState($order, $lockedRefund->type, $admin, $lockedRefund->reason);
-            }
-
-            $lockedRefund->update([
-                'status' => Refund::STATUS_PROCESSED,
-                'reviewed_by' => $admin->id,
-                'processed_at' => now(),
-                'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : $lockedRefund->notes,
-            ]);
-
-            $this->notifyRefund($order, $lockedRefund);
+            $this->finalizeRefund(
+                refund: $lockedRefund,
+                order: $order,
+                payment: $payment,
+                admin: $admin,
+                event: 'refund.approved',
+                skipOrderState: $isCancellation,
+                notes: $notes,
+            );
         }, 3);
     }
 
@@ -391,8 +378,81 @@ class RefundService
                 'notes' => $notes,
             ]);
 
+            $payment = Payment::query()->whereKey($lockedRefund->payment_id)->firstOrFail();
+
+            $this->logRefund(
+                event: 'refund.rejected',
+                refund: $lockedRefund,
+                order: $order,
+                payment: $payment,
+                admin: $admin,
+            );
+
             $this->notifyRefund($order, $lockedRefund);
         }, 3);
+    }
+
+    private function finalizeRefund(
+        Refund $refund,
+        Order $order,
+        Payment $payment,
+        User $admin,
+        string $event,
+        bool $skipOrderState = false,
+        ?string $notes = null,
+    ): void {
+        $payment->update([
+            'status' => PaymentStatus::Refunded,
+            'verified_by' => $payment->verified_by ?? $admin->id,
+            'refunded_at' => now(),
+            'refunded_by' => $admin->id,
+        ]);
+
+        if (! $skipOrderState) {
+            $this->applyOrderState($order, $refund->type, $admin, $refund->reason);
+        }
+
+        $refund->update([
+            'status' => Refund::STATUS_PROCESSED,
+            'reviewed_by' => $admin->id,
+            'processed_at' => now(),
+            'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : $refund->notes,
+        ]);
+
+        $this->logRefund(
+            event: $event,
+            refund: $refund,
+            order: $order,
+            payment: $payment,
+            admin: $admin,
+        );
+
+        $this->notifyRefund($order, $refund);
+    }
+
+    private function logRefund(
+        string $event,
+        Refund $refund,
+        Order $order,
+        Payment $payment,
+        User $admin,
+        string $status = IntegrationLog::STATUS_PROCESSED,
+    ): void {
+        IntegrationLog::create([
+            'provider' => $payment->provider,
+            'type' => 'refund',
+            'event' => $event,
+            'external_id' => $payment->external_id,
+            'status' => $status,
+            'payload' => [
+                'order_code' => $order->order_code,
+                'refund_id' => $refund->id,
+                'refund_type' => $refund->type,
+                'amount' => $refund->amount,
+                'actor_id' => $admin->id,
+            ],
+            'message' => $refund->notes,
+        ]);
     }
 
     private function assertNoExistingRefund(Order $order): void

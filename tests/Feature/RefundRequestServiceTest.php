@@ -111,6 +111,7 @@ class RefundRequestServiceTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Berubah pikiran',
+            termsAccepted: true,
         );
 
         $this->assertSame(Refund::STATUS_REQUESTED, $refund->status);
@@ -132,6 +133,7 @@ class RefundRequestServiceTest extends TestCase
                 type: Refund::TYPE_BEFORE_SHIPMENT,
                 amount: $payment->amount,
                 reason: 'Coba dua kali',
+                termsAccepted: true,
             );
 
             $this->fail('Refund ganda seharusnya ditolak.');
@@ -177,6 +179,7 @@ class RefundRequestServiceTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Berubah pikiran',
+            termsAccepted: true,
         );
 
         app(RefundService::class)->approve($refund, $this->admin());

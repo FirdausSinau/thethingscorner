@@ -139,6 +139,7 @@ class RefundRequestUiTest extends TestCase
             type: Refund::TYPE_BEFORE_SHIPMENT,
             amount: $payment->amount,
             reason: 'Pertama',
+            termsAccepted: true,
         );
 
         $this->actingAs($this->buyer)
