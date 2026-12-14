@@ -60,6 +60,6 @@ Dokumen kerja tim:
 - Provider Fase 1: Midtrans/Xendit, Biteship, `wa.me`, local storage + Cloudflare.
 - Provider Fase 2: Shopee API, WA API, Google Maps, analytics, Cloudinary, Sentry, PDF, CAPTCHA.
 - Sample data masih dummy; data asli client menyusul.
-- Implementasi: Slice 1 auth/role selesai. Slice 2 katalog dan admin produk selesai. Slice 3 cart dan Slice 4 checkout selesai, termasuk admin order dan buyer order history. Backend Sprint 3 (Slice 5-7) baru berupa service prototype: `PaymentService` dan `ShippingService` belum tersambung ke route/controller/UI. Halaman pembeli dan admin belum end-to-end. Total 214 test backend lulus.
-- Per 10 Desember 2026: critical path belum siap UAT. Lihat [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md) untuk urutan perbaikan payment, shipping, stock ledger, guest checkout, refund, webhook security, dan PDP.
+- Implementasi: katalog, cart, checkout akun/guest, ongkir, pembayaran manual/Midtrans, verifikasi admin, pengiriman Biteship/fake, refund, stock ledger, notifikasi, privacy/consent, dan audit admin sudah tersambung end-to-end. Total 326 test backend lulus.
+- Belum: Custom PO, review, laporan, rekonsiliasi CSV Shopee, integrasi provider asli, UAT, dan deploy. Lihat [`plan-revisi-fase-1-2026-12-10.md`](plan-revisi-fase-1-2026-12-10.md).
 

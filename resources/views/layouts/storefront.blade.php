@@ -98,6 +98,8 @@
             <p>&copy; {{ date('Y') }} Thethingscorner</p>
         </div>
     </footer>
+
+    @stack('scripts')
 </body>
 </html>
 

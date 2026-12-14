@@ -30,3 +30,5 @@ Thumbs.db
 
 # Scratch workspace for implementation plans
 /.superpowers/
+.agents/
+skills-lock.json
