@@ -51,6 +51,8 @@ class StockMovement extends Model
 
     public const SOURCE_SEED = 'seed';
 
+    public const SOURCE_BACKFILL = 'backfill';
+
     protected function casts(): array
     {
         return [

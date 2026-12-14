@@ -4,6 +4,7 @@ namespace App\Models\Product;
 
 use App\Models\CartItem;
 use App\Models\OrderItem;
+use App\Models\StockMovement;
 use App\Models\StockReservation;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -42,6 +43,11 @@ class ProductVariant extends Model
     public function stockReservations(): HasMany
     {
         return $this->hasMany(StockReservation::class, 'variant_id');
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class, 'variant_id');
     }
 
     protected function stockAvailable(): Attribute

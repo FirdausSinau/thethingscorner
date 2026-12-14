@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Enums\OrderChannel;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Address;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product\ProductVariant;
 use App\Models\User;
 use App\Services\CartService;
@@ -43,6 +45,20 @@ class AdminOrderTest extends TestCase
     private function admin(): User
     {
         return $this->userWithRole(UserRole::Admin);
+    }
+
+    private function paidPayment(Order $order, User $admin): Payment
+    {
+        return Payment::create([
+            'order_id' => $order->id,
+            'provider' => 'manual',
+            'method' => $order->payment_method,
+            'external_id' => 'TEST-'.$order->order_code,
+            'amount' => $order->total,
+            'status' => PaymentStatus::Paid,
+            'paid_at' => now(),
+            'verified_by' => $admin->id,
+        ]);
     }
 
     private function buyer(): User
@@ -152,11 +168,37 @@ class AdminOrderTest extends TestCase
             ->assertOk();
     }
 
+    public function test_admin_cannot_mark_order_paid_without_verified_payment(): void
+    {
+        $order = $this->placeOrder($this->buyer(), 2);
+        $stockBefore = $this->variant->fresh()->stock;
+        $reservedBefore = $this->variant->fresh()->stock_reserved;
+
+        $response = $this->actingAs($this->admin())
+            ->from(route('admin.orders.index'))
+            ->patch(route('admin.orders.status', $order), ['status' => OrderStatus::Dibayar->value]);
+
+        $response->assertRedirect(route('admin.orders.index'));
+        $response->assertSessionHasErrors('status');
+
+        $order->refresh();
+
+        $this->assertSame(OrderStatus::MenungguPembayaran, $order->status);
+        $this->assertNull($order->paid_at);
+        $this->assertSame($stockBefore, $this->variant->fresh()->stock);
+        $this->assertSame($reservedBefore, $this->variant->fresh()->stock_reserved);
+        $this->assertDatabaseMissing('order_status_logs', [
+            'order_id' => $order->id,
+            'to_status' => OrderStatus::Dibayar->value,
+        ]);
+    }
+
     public function test_confirming_payment_consumes_reservation_and_decrements_stock(): void
     {
         $buyer = $this->buyer();
         $admin = $this->admin();
         $order = $this->placeOrder($buyer, 2);
+        $this->paidPayment($order, $admin);
 
         $stockBefore = $this->variant->fresh()->stock;
         $reservedBefore = $this->variant->fresh()->stock_reserved;
@@ -211,6 +253,7 @@ class AdminOrderTest extends TestCase
     {
         $admin = $this->admin();
         $order = $this->placeOrder($this->buyer());
+        $this->paidPayment($order, $admin);
 
         $this->actingAs($admin)
             ->from(route('admin.orders.index'))
@@ -238,6 +281,7 @@ class AdminOrderTest extends TestCase
     {
         $admin = $this->admin();
         $order = $this->placeOrder($this->buyer());
+        $this->paidPayment($order, $admin);
         $stockBefore = $this->variant->fresh()->stock;
 
         $this->actingAs($admin)
@@ -313,5 +357,24 @@ class AdminOrderTest extends TestCase
 
         $this->assertSame(OrderStatus::Dibatalkan, $first->fresh()->status);
         $this->assertSame(OrderStatus::Dibatalkan, $second->fresh()->status);
+    }
+
+    public function test_bulk_status_cannot_mark_orders_paid_without_payment(): void
+    {
+        $first = $this->placeOrder($this->buyer());
+        $second = $this->placeOrder($this->buyer());
+
+        $response = $this->actingAs($this->admin())
+            ->from(route('admin.orders.index'))
+            ->patch(route('admin.orders.bulk-status'), [
+                'order_ids' => [$first->id, $second->id],
+                'status' => OrderStatus::Dibayar->value,
+            ]);
+
+        $response->assertRedirect(route('admin.orders.index'));
+        $response->assertSessionHasErrors('bulk');
+
+        $this->assertSame(OrderStatus::MenungguPembayaran, $first->fresh()->status);
+        $this->assertSame(OrderStatus::MenungguPembayaran, $second->fresh()->status);
     }
 }

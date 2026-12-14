@@ -104,6 +104,37 @@ class StockService
         });
     }
 
+    /**
+     * Catat saldo awal untuk varian yang belum punya riwayat stok sama sekali.
+     * Metode ini tidak mengubah stok fisik; hanya menulis baseline ke ledger.
+     */
+    public function recordOpeningBalance(ProductVariant $variant, ?string $note = 'Saldo awal backfill'): ?StockMovement
+    {
+        return DB::transaction(function () use ($variant, $note): ?StockMovement {
+            $locked = ProductVariant::query()
+                ->whereKey($variant->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (StockMovement::query()->where('variant_id', $locked->id)->exists()) {
+                return null;
+            }
+
+            return $this->record(
+                variant: $locked,
+                type: StockMovement::TYPE_INITIAL,
+                source: StockMovement::SOURCE_BACKFILL,
+                qtyDelta: $locked->stock,
+                stockBefore: 0,
+                stockAfter: $locked->stock,
+                reservedBefore: 0,
+                reservedAfter: $locked->stock_reserved,
+                idempotencyKey: "opening:{$locked->id}",
+                note: $note,
+            );
+        });
+    }
+
     public function reserve(
         Order $order,
         ProductVariant $variant,

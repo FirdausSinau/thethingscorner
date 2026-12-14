@@ -1,8 +1,11 @@
 # Decision Log — The Things Corner
 
-**Versi:** 0.16  
-**Tanggal:** 10 Desember 2026  
-**Status:** Aktif, direvisi setelah review aplikasi  
+**Versi:** 0.17
+
+**Tanggal:** 14 Desember 2026
+
+**Status:** Aktif, direvisi setelah review aplikasi
+
 **Referensi:** RFP v0.3, PRD Fase 1 v0.2, `plan-revisi-fase-1-2026-12-10.md`
 
 ---
@@ -624,6 +627,18 @@ Refund Fase 1 harus mengembalikan seluruh nominal pembayaran. Partial refund dit
 
 Admin Master masih bisa menyelesaikan refund pesanan `DIBATALKAN` lewat form refund langsung setelah request ditolak. Stok tidak dikembalikan dua kali.
 
+### D-54 - Admin tidak bisa menandai DIBAYAR tanpa payment lunas
+
+Status: **Confirmed** 14 Desember 2026.
+
+Admin tidak boleh mengubah status order menjadi `DIBAYAR` lewat form status atau bulk status jika order belum punya payment berstatus `PAID`. Pembayaran manual tetap harus lewat verifikasi bukti transfer. Aturan ini mencegah order `DIBAYAR` tanpa record payment, yang membuat refund tidak bisa diproses dan rekonsiliasi pembayaran bolong.
+
+### D-55 - Backfill saldo awal stock ledger
+
+Status: **Confirmed** 14 Desember 2026.
+
+Command `stock:backfill-opening` hanya membuat movement `initial` untuk varian yang belum punya movement sama sekali. Varian yang sudah punya riwayat stok tidak diubah. Command menyediakan `--dry-run`, memakai stok fisik dan reserved saat dijalankan sebagai baseline, dan tidak mengubah stok fisik.
+
 ---
 
 ## 4. Fitur yang ditunda
@@ -684,3 +699,4 @@ Admin Master masih bisa menyelesaikan refund pesanan `DIBATALKAN` lewat form ref
 | 0.14 | 10 Des 2026 | Eksekusi full-stack, branch `rework/phase-1`, commit per phase, main hanya setelah E2E/UAT (D-48) |
 | 0.15 | 10 Des 2026 | Aksi pembeli: batal sampai `DIBAYAR`, refund request, approve Admin Master, notifikasi database (D-49..D-52) |
 | 0.16 | 10 Des 2026 | Review fix: refund penuh Fase 1, guard refund aktif, policy pembeli, error UI, konfirmasi shipment bermasalah (D-53) |
+| 0.17 | 14 Des 2026 | Guard status `DIBAYAR` wajib payment lunas (D-54); command backfill saldo awal stock ledger (D-55) |

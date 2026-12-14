@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Refund;
@@ -159,6 +160,7 @@ class OrderController extends Controller
         ]);
 
         $status = OrderStatus::from($data['status']);
+        $this->ensurePaymentVerified($order, $status);
         $service->change($order, $status, $request->user());
 
         return back()->with('status', "Status {$order->order_code} diubah menjadi {$status->label()}.");
@@ -182,6 +184,7 @@ class OrderController extends Controller
 
         foreach (Order::query()->whereIn('id', $data['order_ids'])->get() as $order) {
             try {
+                $this->ensurePaymentVerified($order, $status);
                 $service->change($order, $status, $request->user());
                 $changed++;
             } catch (ValidationException $exception) {
@@ -192,5 +195,28 @@ class OrderController extends Controller
         return back()
             ->with('status', "{$changed} pesanan diubah menjadi {$status->label()}.")
             ->withErrors($failed ? ['bulk' => $failed] : []);
+    }
+
+    /**
+     * Admin tidak boleh menandai pesanan dibayar tanpa record pembayaran yang sudah lunas.
+     * Pembayaran manual tetap harus lewat verifikasi bukti transfer.
+     */
+    private function ensurePaymentVerified(Order $order, OrderStatus $status): void
+    {
+        if ($status !== OrderStatus::Dibayar) {
+            return;
+        }
+
+        $hasPaidPayment = $order->payments()
+            ->where('status', PaymentStatus::Paid->value)
+            ->exists();
+
+        if ($hasPaidPayment) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            'status' => "Pembayaran {$order->order_code} belum diverifikasi. Verifikasi pembayaran dulu sebelum menandai pesanan dibayar.",
+        ]);
     }
 }
