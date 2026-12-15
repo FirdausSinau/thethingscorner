@@ -4,7 +4,7 @@
 
 **Branch:** `main` dan `rework/phase-1`
 
-**Commit terakhir:** `9811a1b` (design/plan review dan laporan)
+**Commit terakhir:** `ed8e4b6` (AI research batch 1)
 
 **Test terakhir:** 330 passed, 1212 assertions
 
