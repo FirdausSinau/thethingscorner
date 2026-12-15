@@ -54,7 +54,7 @@ Untuk laporan akademik:
 
 - `AGENTS.md`: dibuat 15 Desember 2026.
 - `OPERATING_GUIDE.md`: dibuat 15 Desember 2026.
-- `SKILL_CATALOG.md`: draft inventaris sedang disusun.
+- `SKILL_CATALOG.md`: selesai 15 Desember 2026 (L2, 36 skill).
 - `TRACEABILITY.md`: draft matrix sedang disusun.
 - `docs/research/00-02`: deep dive sedang disusun.
 - `docs/research/03-09`: menunggu batch berikutnya.
