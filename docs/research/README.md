@@ -23,9 +23,9 @@ Folder ini menyimpan riset yang menjadi dasar requirement, desain, implementasi,
 
 | Fase | File | Status | Fokus |
 |---|---|---|---|
-| 0 | `00-discovery.md` | In progress | Interview client, MoSCoW, risk, KPI |
-| 1 | `01-requirements.md` | In progress | PRD, user story, AC, DFD, traceability |
-| 2 | `02-data.md` | In progress | ERD, normalisasi, dictionary, constraint, state, ledger, migrasi |
+| 0 | `00-discovery.md` | Selesai (draft) | Interview client, MoSCoW, risk, KPI |
+| 1 | `01-requirements.md` | Selesai (draft) | PRD, user story, AC, DFD, traceability |
+| 2 | `02-data.md` | Selesai (draft) | ERD, normalisasi, dictionary, constraint, state, ledger, migrasi |
 | 3 | `03-system.md` | Planned | Layering, API contract, ADR, integrasi, job, environment |
 | 4 | `04-ux-ui.md` | Planned | Flow, IA, wireframe, design system, form, state, WCAG, microcopy |
 | 5 | `05-backend.md` | Planned | Clean code, auth, locking, SQL, logging, integrasi |
@@ -33,6 +33,11 @@ Folder ini menyimpan riset yang menjadi dasar requirement, desain, implementasi,
 | 7 | `07-security.md` | Planned | OWASP, IDOR, secret, header, upload, privacy, dependency |
 | 8 | `08-testing.md` | Planned | Test pyramid, PostgreSQL, concurrency, factory, static analysis, UAT |
 | 9 | `09-release.md` | Planned | Git, CI/CD, deploy, backup, monitoring, runbook, go-live |
+
+Dokumen pendukung:
+
+- `SYNTHESIS.md`: ringkasan eksekutif, 10 keputusan riset, 5 hal yang menunggu client.
+- `SOURCES.md`: artefak project, standar, buku, paper, dan catatan depth.
 
 ## Level kedalaman
 
@@ -96,7 +101,7 @@ Task yang memakai riset menulis ID-nya di plan/commit body.
 
 ## Status batch
 
-- Batch 1 (15 Desember 2026): inventaris 36 skill, traceability skeleton, deep dive fase 0-2.
+- Batch 1 (15 Desember 2026): **selesai**. Inventaris 36 skill, traceability 92 FR, riset fase 0-2, sintesis, dan daftar sumber.
 - Batch 2: deep dive fase 3-5.
 - Batch 3: deep dive fase 6-9.
 - Batch 4: final review, bibliografi, dan integrasi ke laporan akademik.

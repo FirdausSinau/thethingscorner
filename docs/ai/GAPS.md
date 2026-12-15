@@ -4,7 +4,25 @@
 
 **Sumber:** FR/AC di `Dokumen Requirement & Design Final - The Things Corner.docx`, kode, route, test, dan roadmap 10 fase.
 
-Dokumen ini mencatat hal yang belum ada atau belum lengkap. Detail per FR ada di `TRACEABILITY.md` setelah draft traceability selesai.
+Dokumen ini mencatat hal yang belum ada atau belum lengkap. Detail per FR ada di `TRACEABILITY.md`.
+
+## 0. Temuan terverifikasi 15 Desember 2026
+
+- Guest checkout tidak ada di 92 FR dan ditolak access matrix, padahal PRD, D-40, dan kode mengizinkan.
+- 88 dari 92 FR berlabel `Wajib`; prioritas belum diskriminatif.
+- Buffer stok belum masuk constraint/BR, padahal kode memakai `stock - stock_reserved - stock_buffer`.
+- RPT-03 punya role bertabrakan: Admin Biasa/Master vs Admin Master.
+- RPT-01/RPT-05 mencantumkan PDF/Excel, sedangkan decision log dan spec memakai CSV.
+- Tabel state `.docx` masih mengizinkan pembeli membatalkan `DIPENDING`, bertentangan dengan D-49.
+- UC-26 Notifikasi memakai `<<include>>`; secara UML notifikasi async lebih tepat asosiasi/catatan. Keputusan user tetap include sampai ada perubahan eksplisit.
+- FR-076 tidak ada di dokumen; hitungan FR unik yang benar adalah 92, bukan 93.
+- QRIS default 30 detik, bukan 30 menit; test mengunci 30 detik.
+- Shipment LOST belum dieskalasi ke Admin Master.
+- FR-078 punya kode update tetapi belum punya test update sukses.
+- Banyak CHECK PostgreSQL hanya aktif di driver pgsql; test SQLite tidak menguji.
+- `stock_movements` append-only hanya di model; belum ada trigger/role dan belum ada command `stock:reconcile`.
+- Timezone belum memakai konvensi UTC/timestamptz yang eksplisit.
+- Belum ada CI PostgreSQL dan restore drill.
 
 ## 1. Gap fitur
 

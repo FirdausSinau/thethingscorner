@@ -25,10 +25,17 @@
 
 ## Sedang dikerjakan
 
-- Sistem dokumen AI: `AGENTS.md`, `docs/ai/`, `docs/research/`.
-- Inventaris 36 skill agent.
-- Traceability FR-001..FR-093.
-- Deep dive riset fase 0-2.
+- Review hasil batch 1 dokumen AI.
+- Deep dive fase 3-5: sistem, UX/UI, backend.
+
+## Batch 1 selesai
+
+- `AGENTS.md`, `docs/ai/OPERATING_GUIDE.md`, `README.md`, `PROJECT_STATE.md`, `GAPS.md`, `RESEARCH_LOG.md`.
+- `docs/ai/SKILL_CATALOG.md`: 36 skill.
+- `docs/ai/TRACEABILITY.md`: 92 FR, 51 Implemented, 9 Partial, 12 Planned, 18 Missing, 2 Deferred.
+- `docs/research/00-discovery.md`, `01-requirements.md`, `02-data.md`.
+- `docs/research/SYNTHESIS.md`, `SOURCES.md`.
+- Temuan utama: guest checkout hilang dari FR/access matrix, 88 FR Wajib, RPT-03/export bertabrakan, DIPENDING bertentangan D-49, buffer belum masuk BR, constraint PG tidak diuji SQLite, ledger belum direkonsiliasi.
 
 ## Belum diimplementasikan
 
@@ -56,8 +63,8 @@
 
 ## Next step
 
-1. Selesaikan batch 1 dokumen AI: katalog skill, traceability, riset 0-2.
-2. Review hasil dengan user.
-3. Deep dive fase 3-9.
-4. Susun final `OPERATING_GUIDE`, `SKILL_CATALOG`, `TRACEABILITY`.
+1. Review hasil batch 1 dengan user.
+2. Deep dive fase 3-5: sistem, UX/UI, backend.
+3. Deep dive fase 6-9: frontend, security, testing, release.
+4. Finalisasi `OPERATING_GUIDE`, `SKILL_CATALOG`, `TRACEABILITY`, bibliografi, dan laporan akademik.
 5. Kembali ke implementasi review dan laporan setelah sistem dokumen disetujui.

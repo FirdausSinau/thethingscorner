@@ -19,6 +19,8 @@ Folder ini adalah peta kerja untuk manusia dan AI di project Thethingscorner. Tu
 | `GAPS.md` | Gap fitur, skill, riset | Saat merencanakan pekerjaan |
 | `RESEARCH_LOG.md` | Log riset per tanggal | Saat menambah riset |
 | `../research/README.md` | Metode riset, depth, phase index | Saat deep dive |
+| `../research/SYNTHESIS.md` | Ringkasan, 10 keputusan, 5 hal menunggu client | Saat review hasil riset |
+| `../research/SOURCES.md` | Artefak project, standar, buku, paper | Saat menulis laporan akademik |
 | `../research/00-discovery.md` ... `09-release.md` | Riset per fase | Sesuai fase task |
 
 ## Urutan membaca
@@ -55,6 +57,7 @@ Untuk laporan akademik:
 - `AGENTS.md`: dibuat 15 Desember 2026.
 - `OPERATING_GUIDE.md`: dibuat 15 Desember 2026.
 - `SKILL_CATALOG.md`: selesai 15 Desember 2026 (L2, 36 skill).
-- `TRACEABILITY.md`: draft matrix sedang disusun.
-- `docs/research/00-02`: deep dive sedang disusun.
+- `TRACEABILITY.md`: selesai 15 Desember 2026 (92 FR).
+- `docs/research/00-02`: selesai 15 Desember 2026.
+- `docs/research/SYNTHESIS.md` dan `SOURCES.md`: selesai 15 Desember 2026.
 - `docs/research/03-09`: menunggu batch berikutnya.
